@@ -1,0 +1,242 @@
+@model meal_management.Models.MealBookingViewModel
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Meal Booking";
+}
+
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="mb-4">
+        <h3 class="fw-bold text-navy">Meal Booking</h3>
+        <p class="text-secondary small">Select a date and book your meals</p>
+    </div>
+
+     @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm mb-4" role="alert">
+            <i class="fas fa-check-circle me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+     @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm mb-4" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Wallet Balance -->
+    <div class="wallet-bar mb-4">
+        <div class="d-flex align-items-center gap-2">
+            <i class="fas fa-rhombus small"></i> 
+            <span>Wallet Balance: <strong>৳@Model.WalletBalance.ToString("N0")</strong></span>
+        </div>
+    </div>
+
+    <!-- Select Date Section -->
+    <div class="mb-5">
+        <h6 class="section-label mb-3">SELECT DATE</h6>
+
+        <div class="d-flex align-items-center gap-2">
+
+            <!-- Previous -->
+            <a asp-controller="Student"
+            asp-action="MealBooking"
+            asp-route-date="@Model.SelectedDate.AddDays(-7).ToString("yyyy-MM-dd")"
+            class="date-nav-btn text-decoration-none">
+                <i class="fas fa-chevron-left"></i>
+            </a>
+
+            <!-- Dates -->
+            <div class="d-flex gap-2 date-scroll flex-grow-1">
+                @for (int i = 0; i < 7; i++)
+                {
+                    DateTime date = Model.SelectedDate.Date.AddDays(i - 3);
+
+                    bool isSelected = date.Date == Model.SelectedDate.Date;
+                    bool isToday = date.Date == DateTime.Today;
+
+                    <a asp-controller="Student"
+                    asp-action="MealBooking"
+                    asp-route-date="@date.ToString("yyyy-MM-dd")"
+                    class="text-decoration-none">
+
+                        <div class="date-card @(isSelected ? "active" : "")">
+                            <div class="day">@date.ToString("ddd").ToUpper()</div>
+                            <div class="num">@date.Day</div>
+
+                            @if (isToday)
+                            {
+                                <div class="today-tag">Today</div>
+                            }
+                        </div>
+                    </a>
+                }
+            </div>
+
+            <!-- Next -->
+            <a asp-controller="Student"
+            asp-action="MealBooking"
+            asp-route-date="@Model.SelectedDate.AddDays(7).ToString("yyyy-MM-dd")"
+            class="date-nav-btn text-decoration-none">
+                <i class="fas fa-chevron-right"></i>
+            </a>
+
+        </div>
+    </div>
+
+    <!-- Meal Cards Row -->
+    <div class="row g-4 mb-5">
+        @foreach (var meal in Model.Meals)
+        {
+            <div class="col-lg-4">
+                <div class="card meal-item-card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div class="d-flex gap-3">
+                                <div class="meal-icon-bg">
+                                    @if(meal.MealType.ToLower() == "breakfast") { <text>🌇</text> }
+                                    else if(meal.MealType.ToLower() == "lunch") { <text>☀️</text> }
+                                    else { <text>🌙</text> }
+                                </div>
+                                <div>
+                                    <h5 class="fw-bold mb-0">@meal.MealType</h5>
+                                    <span class="text-muted tiny-text">@meal.Time</span>
+                                </div>
+                            </div>
+                            <div class="meal-price">৳@meal.Price.ToString("N0")</div>
+                        </div>
+
+                        <div class="meal-menu-box mb-3">
+                            @meal.Description
+                        </div>
+
+                        @if (meal.IsBooked)
+                        {
+                            <div class="d-flex align-items-center gap-2 text-success fw-semibold small mb-2">
+                                <i class="fas fa-check-circle"></i> Booked
+                            </div>
+                            <form asp-controller="Student" asp-action="CancelBooking" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="mealRateId" value="@meal.MealRateId" />
+                                <input type="hidden" name="bookingDate" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" />
+                                <button type="submit" class="btn btn-outline-danger w-100 btn-sm py-2">Cancel booking</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <div class="text-muted small mb-2">Not booked</div>
+                            <form asp-controller="Student" asp-action="BookMeal" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="mealRateId" value="@meal.MealRateId" />
+                                <input type="hidden" name="bookingDate" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" />
+                                <button type="submit" class="btn btn-orange w-100 btn-sm py-2">Book Meal</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Recent Bookings Table -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="card-header bg-white py-3 border-bottom">
+            <h5 class="fw-bold mb-0">Recent Bookings</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table mb-0 align-middle">
+                    <tbody>
+                        @foreach (var booking in Model.RecentBookings)
+                        {
+                            <tr class="booking-tr">
+                                <td class="ps-4 py-3">
+                                    @{
+                                        var dotColor = booking.MealType.ToLower() == "breakfast" ? "#f59e0b" : 
+                                                       booking.MealType.ToLower() == "lunch" ? "#10b981" : "#3b82f6";
+                                    }
+                                    <span class="status-dot" style="background: @dotColor"></span>
+                                    <span class="fw-bold ms-2">@booking.MealType</span>
+                                    <span class="text-muted small ms-2">@booking.BookedAt?.ToString("yyyy-MM-dd")</span>
+                                </td>
+                                <td class="text-end pe-4 py-3">
+                                    <span class="me-3 small fw-semibold">৳@booking.Price.ToString("N0")</span>
+                                    @if (booking.Status.ToLower() == "booked")
+                                    {
+                                        <span class="badge badge-booked">booked</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-cancelled">cancelled</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .text-navy { color: #1e293b; }
+    .text-orange { color: #f59e0b; }
+    .btn-orange { background: #f59e0b; color: white; border: none; }
+    .btn-orange:hover { background: #d97706; color: white; }
+
+    /* Wallet Bar */
+    .wallet-bar {
+        background: #ecfdf5;
+        border: 1px solid #d1fae5;
+        color: #065f46;
+        padding: 12px 20px;
+        border-radius: 10px;
+        font-size: 0.95rem;
+    }
+
+    /* Date Selection */
+    .section-label { font-size: 0.75rem; font-weight: 800; color: #64748b; letter-spacing: 0.5px; }
+    .date-scroll { overflow-x: auto; padding-bottom: 5px; }
+    .date-card {
+        min-width: 65px;
+        height: 90px;
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        transition: 0.2s;
+        cursor: pointer;
+    }
+    .date-card.active { border: 2px solid #f59e0b; background: #fffbeb; }
+    .date-card .day { font-size: 0.7rem; font-weight: 700; color: #64748b; }
+    .date-card.active .day { color: #f59e0b; }
+    .date-card .num { font-size: 1.3rem; font-weight: 800; color: #1e293b; line-height: 1.2; }
+    .date-card.active .num { color: #f59e0b; }
+    .today-tag { font-size: 0.65rem; color: #f59e0b; font-weight: 600; margin-top: 2px; }
+
+    /* Meal Cards */
+    .meal-item-card { border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+    .meal-icon-bg { font-size: 1.4rem; }
+    .meal-price { font-size: 1.4rem; font-weight: 800; color: #f59e0b; }
+    .tiny-text { font-size: 0.75rem; }
+    .meal-menu-box { background: #f8fafc; padding: 12px 15px; border-radius: 10px; color: #475569; font-size: 0.88rem; }
+
+    /* Bookings Table */
+    .booking-tr { border-bottom: 1px solid #f1f5f9; }
+    .booking-tr:last-child { border-bottom: none; }
+    .status-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+    .badge-booked { background: #d1fae5; color: #10b981; padding: 6px 12px; border-radius: 6px; font-weight: 600; font-size: 0.75rem; }
+    .badge-cancelled { background: #e91515; color: #ffffff; padding: 6px 12px; border-radius: 6px; font-weight: 500; font-size: 0.75rem; }
+
+    /* Buttons */
+    .btn-outline-danger { color: #ef4444; border-color: #fee2e2; }
+    .btn-outline-danger:hover { background: #fee2e2; color: #ef4444; border-color: #fee2e2; }
+</style>

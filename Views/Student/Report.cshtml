@@ -1,0 +1,350 @@
+@model meal_management.Models.StudentReportViewModel
+
+@{
+    ViewData["Title"] = "My Reports";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="report-page">
+    <div class="report-heading">
+        <div>
+            <div class="report-eyebrow">STUDENT ACCOUNT</div>
+            <p>@Model.StudentName · Room @Model.RoomNumber</p>
+        </div>
+
+        <a asp-controller="Student"
+           asp-action="DownloadReportPdf"
+           class="download-report-btn">
+            <i class="fas fa-file-pdf"></i>
+            Download PDF
+        </a>
+    </div>
+
+    <div class="report-summary-grid">
+        <div class="report-summary-card balance-card">
+            <span>Wallet balance</span>
+            <strong>৳@Model.WalletBalance.ToString("N2")</strong>
+        </div>
+        <div class="report-summary-card spent-card">
+            <span>Total spent</span>
+            <strong>৳@Model.TotalSpent.ToString("N2")</strong>
+        </div>
+        <div class="report-summary-card recharge-card">
+            <span>Total recharged</span>
+            <strong>৳@Model.TotalRecharged.ToString("N2")</strong>
+        </div>
+        <div class="report-summary-card count-card">
+            <span>Meal bookings</span>
+            <strong>@Model.Bookings.Count</strong>
+        </div>
+    </div>
+
+    <section class="report-section">
+        <div class="section-heading">
+            <div>
+                <h2>Meal booking history</h2>
+                <p>Meal rates and booking status</p>
+            </div>
+            <span>@Model.Bookings.Count records</span>
+        </div>
+
+        @if (Model.Bookings.Any())
+        {
+            <div class="report-table-wrap">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>Meal</th>
+                            <th>Booking date</th>
+                            <th>Meal rate</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var booking in Model.Bookings)
+                        {
+                            var isCancelled = booking.Status.Equals(
+                                "cancelled",
+                                StringComparison.OrdinalIgnoreCase);
+                            <tr>
+                                <td class="meal-name-cell">@booking.MealType</td>
+                                <td>@booking.BookingDate.ToString("yyyy-MM-dd")</td>
+                                <td class="rate-cell">৳@booking.Price.ToString("N2")</td>
+                                <td>
+                                    <span class="status-pill @(isCancelled ? "cancelled" : "booked")">
+                                        @(isCancelled ? "Cancelled" : "Booked")
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="report-empty">No meal booking history available.</div>
+        }
+    </section>
+
+    <section class="report-section">
+        <div class="section-heading">
+            <div>
+                <h2>Wallet transactions</h2>
+                <p>Recharge, booking, and cancelled amount history</p>
+            </div>
+            <span>@Model.Transactions.Count records</span>
+        </div>
+
+        @if (Model.Transactions.Any())
+        {
+            <div class="report-table-wrap">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th>Type</th>
+                            <th class="amount-column">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var transaction in Model.Transactions)
+                        {
+                            var isRefund = transaction.TransactionType.Equals(
+                                "Meal Refund",
+                                StringComparison.OrdinalIgnoreCase);
+                            var label = isRefund
+                                ? "Cancelled amount"
+                                : (string.IsNullOrWhiteSpace(transaction.Description)
+                                    ? transaction.TransactionType
+                                    : transaction.Description);
+                            <tr>
+                                <td>@transaction.Date.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td class="@(isRefund ? "refund-label" : "")">@label</td>
+                                <td>@transaction.TransactionType</td>
+                                <td class="amount-column @(transaction.IsCredit ? "credit-amount" : "debit-amount")">
+                                    @(transaction.IsCredit ? "+" : "-")৳@Math.Abs(transaction.Amount).ToString("N2")
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="report-empty">No wallet transactions available.</div>
+        }
+    </section>
+</div>
+
+<style>
+    .report-page {
+        padding-bottom: 40px;
+        color: #172033;
+    }
+
+    .report-heading {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 24px;
+    }
+
+    .report-eyebrow {
+        color: #377df5;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 1.5px;
+        margin-bottom: 6px;
+    }
+
+    .report-heading h1 {
+        font-size: 28px;
+        font-weight: 800;
+        margin: 0 0 4px;
+    }
+
+    .report-heading p {
+        color: #71809a;
+        margin: 0;
+        font-size: 14px;
+    }
+
+    .download-report-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 11px 16px;
+        border-radius: 8px;
+        background: #172033;
+        color: white;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+    .download-report-btn:hover {
+        background: #377df5;
+        color: white;
+    }
+
+    .report-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin-bottom: 24px;
+    }
+
+    .report-summary-card {
+        min-height: 92px;
+        padding: 18px;
+        border: 1px solid #e7edf4;
+        border-radius: 12px;
+        background: white;
+    }
+
+    .report-summary-card span {
+        display: block;
+        color: #71809a;
+        font-size: 12px;
+        margin-bottom: 8px;
+    }
+
+    .report-summary-card strong {
+        font-size: 21px;
+        font-weight: 800;
+    }
+
+    .balance-card strong { color: #377df5; }
+    .spent-card strong { color: #f04444; }
+    .recharge-card strong { color: #20b978; }
+    .count-card strong { color: #172033; }
+
+    .report-section {
+        overflow: hidden;
+        margin-bottom: 24px;
+        border: 1px solid #e7edf4;
+        border-radius: 14px;
+        background: white;
+    }
+
+    .section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px 20px;
+        border-bottom: 1px solid #edf1f5;
+    }
+
+    .section-heading h2 {
+        font-size: 16px;
+        font-weight: 800;
+        margin: 0 0 3px;
+    }
+
+    .section-heading p,
+    .section-heading > span {
+        color: #8191ad;
+        font-size: 12px;
+        margin: 0;
+    }
+
+    .report-table-wrap {
+        overflow-x: auto;
+    }
+
+    .report-table {
+        width: 100%;
+        min-width: 620px;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+
+    .report-table th {
+        padding: 12px 20px;
+        background: #fafbfd;
+        color: #71809a;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: .5px;
+        text-align: left;
+        text-transform: uppercase;
+    }
+
+    .report-table td {
+        padding: 14px 20px;
+        border-top: 1px solid #edf1f5;
+        color: #526581;
+        white-space: nowrap;
+    }
+
+    .meal-name-cell,
+    .rate-cell {
+        color: #27364f !important;
+        font-weight: 700;
+    }
+
+    .rate-cell { color: #f04444 !important; }
+
+    .status-pill {
+        display: inline-block;
+        padding: 4px 9px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .status-pill.booked {
+        background: #ecfff5;
+        color: #20b978;
+    }
+
+    .status-pill.cancelled {
+        background: #fff0f0;
+        color: #d64040;
+    }
+
+    .amount-column { text-align: right !important; }
+    .credit-amount { color: #20b978 !important; font-weight: 700; }
+    .debit-amount { color: #f04444 !important; font-weight: 700; }
+    .refund-label { color: #d64040 !important; font-weight: 700; }
+
+    .report-empty {
+        padding: 36px 20px;
+        color: #8191ad;
+        font-size: 13px;
+        text-align: center;
+    }
+
+    @@media (max-width: 768px) {
+        .report-heading {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .report-summary-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .download-report-btn {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+
+    @@media (max-width: 430px) {
+        .report-summary-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .section-heading {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+    }
+</style>

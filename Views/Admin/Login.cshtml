@@ -1,0 +1,677 @@
+@model meal_management.Models.AdminLoginViewModel
+
+@{
+    ViewData["Title"] = "Admin Login";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="utf-8" />
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0" />
+
+    <title>Admin Login - SmartHostel</title>
+
+    <link rel="stylesheet"
+          href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Segoe UI',
+                         Tahoma,
+                         Geneva,
+                         Verdana,
+                         sans-serif;
+
+            background: #0f172a;
+        }
+
+        .login-wrapper {
+            min-height: 100vh;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            padding: 0;
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: none;
+
+            min-height: 100vh;
+
+            background: white;
+
+            border-radius: 0;
+
+            overflow: hidden;
+
+            display: flex;
+        }
+
+
+        /* =================================
+           LEFT SIDE
+        ================================= */
+
+        .login-left {
+            width: 46%;
+
+            background: #0f172a;
+
+            padding: 64px clamp(36px, 7vw, 110px);
+
+            color: white;
+
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+
+            position: relative;
+
+            overflow: hidden;
+        }
+
+        .login-left::before {
+            content: "";
+
+            position: absolute;
+
+            width: 300px;
+            height: 300px;
+
+            border-radius: 50%;
+
+            background: rgba(245, 158, 11, 0.08);
+
+            top: -100px;
+            right: -100px;
+        }
+
+        .login-left::after {
+            content: "";
+
+            position: absolute;
+
+            width: 250px;
+            height: 250px;
+
+            border-radius: 50%;
+
+            background: rgba(56, 189, 248, 0.05);
+
+            bottom: -100px;
+            left: -100px;
+        }
+
+        .brand {
+            position: relative;
+            z-index: 2;
+
+            display: flex;
+            align-items: center;
+
+            gap: 14px;
+        }
+
+        .brand-icon {
+            width: 48px;
+            height: 48px;
+
+            border-radius: 12px;
+
+            background: #f59e0b;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            font-size: 1.3rem;
+        }
+
+        .brand-name {
+            margin: 0;
+
+            font-size: 1.25rem;
+
+            font-weight: 700;
+        }
+
+        .brand-subtitle {
+            margin: 2px 0 0;
+
+            color: #64748b;
+
+            font-size: 0.8rem;
+        }
+
+        .left-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .admin-badge {
+            display: inline-flex;
+
+            align-items: center;
+
+            gap: 8px;
+
+            padding: 8px 13px;
+
+            border-radius: 20px;
+
+            background: rgba(245, 158, 11, 0.12);
+
+            color: #fbbf24;
+
+            font-size: 0.8rem;
+
+            font-weight: 600;
+
+            margin-bottom: 20px;
+        }
+
+        .left-content h1 {
+            font-size: 2.5rem;
+
+            line-height: 1.15;
+
+            font-weight: 700;
+
+            margin-bottom: 18px;
+        }
+
+        .left-content p {
+            color: #94a3b8;
+
+            line-height: 1.7;
+
+            max-width: 380px;
+
+            margin-bottom: 0;
+        }
+
+        .left-footer {
+            position: relative;
+            z-index: 2;
+
+            color: #64748b;
+
+            font-size: 0.78rem;
+        }
+
+
+        /* =================================
+           RIGHT SIDE
+        ================================= */
+
+        .login-right {
+            width: 54%;
+
+            padding: 64px clamp(28px, 8vw, 130px);
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+        }
+
+        .login-form-wrapper {
+            width: 100%;
+
+            max-width: 440px;
+        }
+
+        .login-title {
+            font-size: 1.8rem;
+
+            font-weight: 700;
+
+            color: #0f172a;
+
+            margin-bottom: 6px;
+        }
+
+        .login-description {
+            color: #64748b;
+
+            font-size: 0.9rem;
+
+            margin-bottom: 30px;
+        }
+
+
+        /* =================================
+           VALIDATION
+        ================================= */
+
+        .validation-box {
+            background: #fef2f2;
+
+            border: 1px solid #fecaca;
+
+            color: #b91c1c;
+
+            border-radius: 10px;
+
+            padding: 12px 14px;
+
+            font-size: 0.85rem;
+
+            margin-bottom: 20px;
+        }
+
+
+        /* =================================
+           INPUTS
+        ================================= */
+
+        .form-label {
+            font-size: 0.85rem;
+
+            font-weight: 600;
+
+            color: #334155;
+
+            margin-bottom: 8px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-icon {
+            position: absolute;
+
+            left: 14px;
+            top: 50%;
+
+            transform: translateY(-50%);
+
+            color: #94a3b8;
+
+            font-size: 0.9rem;
+
+            z-index: 2;
+        }
+
+        .form-control {
+            height: 48px;
+
+            border: 1px solid #e2e8f0;
+
+            border-radius: 10px;
+
+            padding-left: 42px;
+
+            font-size: 0.9rem;
+
+            color: #0f172a;
+
+            box-shadow: none;
+
+            transition: 0.2s;
+        }
+
+        .form-control:focus {
+            border-color: #f59e0b;
+
+            box-shadow:
+                0 0 0 3px rgba(245, 158, 11, 0.12);
+        }
+
+        .form-control::placeholder {
+            color: #94a3b8;
+        }
+
+
+        /* =================================
+           LOGIN BUTTON
+        ================================= */
+
+        .login-btn {
+            height: 48px;
+
+            border: none;
+
+            border-radius: 10px;
+
+            background: #f59e0b;
+
+            color: #111827;
+
+            font-size: 0.9rem;
+
+            font-weight: 700;
+
+            width: 100%;
+
+            transition: 0.25s;
+        }
+
+        .login-btn:hover {
+            background: #d97706;
+
+            color: white;
+
+            transform: translateY(-1px);
+
+            box-shadow:
+                0 8px 20px rgba(245, 158, 11, 0.2);
+        }
+
+
+        /* =================================
+           SECURITY NOTE
+        ================================= */
+
+        .security-note {
+            margin-top: 25px;
+
+            padding: 12px 14px;
+
+            background: #f8fafc;
+
+            border-radius: 10px;
+
+            color: #64748b;
+
+            font-size: 0.78rem;
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 9px;
+        }
+
+        .security-note i {
+            color: #22c55e;
+        }
+
+
+        /* =================================
+           RESPONSIVE
+        ================================= */
+
+        @@media (max-width: 768px) {
+
+            .login-wrapper {
+                padding: 0;
+            }
+
+            .login-container {
+                min-height: auto;
+
+                flex-direction: column;
+            }
+
+            .login-left {
+                width: 100%;
+
+                padding: 35px 25px;
+
+                min-height: 300px;
+            }
+
+            .login-left .left-content {
+                margin-top: 35px;
+            }
+
+            .left-content h1 {
+                font-size: 2rem;
+            }
+
+            .login-right {
+                width: 100%;
+
+                padding: 35px 25px;
+            }
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+<div class="login-wrapper">
+
+    <div class="login-container">
+
+
+        <!-- =========================
+             LEFT PANEL
+        ========================== -->
+
+        <div class="login-left">
+
+
+            <!-- BRAND -->
+
+            <div class="brand">
+
+                <div class="brand-icon">
+                    <i class="fas fa-utensils"></i>
+                </div>
+
+                <div>
+
+                    <h4 class="brand-name">
+                        SmartHostel
+                    </h4>
+
+                    <p class="brand-subtitle">
+                        Meal Management
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- CONTENT -->
+
+            <div class="left-content">
+
+                <div class="admin-badge">
+
+                    <i class="fas fa-shield-halved"></i>
+
+                    ADMIN PORTAL
+
+                </div>
+
+
+                <h1>
+                    Manage your
+                    hostel smarter.
+                </h1>
+
+
+                <p>
+                    Access the SmartHostel administration
+                    panel to manage students, meals,
+                    bookings and wallet transactions.
+                </p>
+
+            </div>
+
+
+            <!-- FOOTER -->
+
+            <div class="left-footer">
+
+                <i class="fas fa-lock me-1"></i>
+
+                Secure Administration System
+
+            </div>
+
+        </div>
+
+
+        <!-- =========================
+             RIGHT PANEL
+        ========================== -->
+
+        <div class="login-right">
+
+            <div class="login-form-wrapper">
+
+
+                <h2 class="login-title">
+                    Welcome back
+                </h2>
+
+                <p class="login-description">
+                    Sign in to access the Admin Panel.
+                </p>
+
+
+                <!-- VALIDATION -->
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="validation-box">
+
+                        <i class="fas fa-circle-exclamation me-2"></i>
+
+                        @Html.ValidationSummary(
+                            true,
+                            "",
+                            new { @class = "mb-0" }
+                        )
+
+                    </div>
+                }
+
+
+                <!-- LOGIN FORM -->
+
+                <form asp-controller="Admin"
+                      asp-action="Login"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+
+                    <!-- USERNAME -->
+
+                    <div class="mb-3">
+
+                        <label asp-for="Username"
+                               class="form-label">
+                            Username
+                        </label>
+
+
+                        <div class="input-wrapper">
+
+                            <i class="fas fa-user input-icon"></i>
+
+                            <input asp-for="Username"
+                                   class="form-control"
+                                   placeholder="Enter your username"
+                                   autocomplete="username" />
+
+                        </div>
+
+                        <span asp-validation-for="Username"
+                              class="text-danger small">
+                        </span>
+
+                    </div>
+
+
+                    <!-- PASSWORD -->
+
+                    <div class="mb-4">
+
+                        <label asp-for="Password"
+                               class="form-label">
+                            Password
+                        </label>
+
+
+                        <div class="input-wrapper">
+
+                            <i class="fas fa-lock input-icon"></i>
+
+                            <input asp-for="Password"
+                                   type="password"
+                                   class="form-control"
+                                   placeholder="Enter your password"
+                                   autocomplete="current-password" />
+
+                        </div>
+
+                        <span asp-validation-for="Password"
+                              class="text-danger small">
+                        </span>
+
+                    </div>
+
+
+                    <!-- LOGIN BUTTON -->
+
+                    <button type="submit"
+                            class="login-btn">
+
+                        <i class="fas fa-right-to-bracket me-2"></i>
+
+                        Sign in to Admin Panel
+
+                    </button>
+
+
+                </form>
+
+
+                <!-- SECURITY -->
+
+                <div class="security-note">
+
+                    <i class="fas fa-circle-check"></i>
+
+                    Your admin credentials are securely
+                    protected.
+
+                </div>
+
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+
+</html>

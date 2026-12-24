@@ -1,0 +1,432 @@
+﻿@inject IConfiguration Configuration
+
+@{
+    string? studentName =
+        Context.Session.GetString("StudentName");
+
+    string? studentEmail =
+        Context.Session.GetString("StudentEmail");
+
+    string currentAction =
+        ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    string pageTitle = currentAction switch
+    {
+        "Dashboard" => "Dashboard",
+        "MealBooking" => "Meal Booking",
+        "Wallet" => "My Wallet",
+        "Reports" => "My Reports",
+        _ => currentAction
+    };
+
+    int unreadNotificationCount = 0;
+    int? studentId = Context.Session.GetInt32("StudentId");
+
+    if (studentId.HasValue)
+    {
+        string? connectionString =
+            Configuration.GetConnectionString("HostelMealDB");
+
+        if (!string.IsNullOrWhiteSpace(connectionString))
+        {
+            using var notificationConnection =
+                new MySql.Data.MySqlClient.MySqlConnection(connectionString);
+
+            notificationConnection.Open();
+
+            const string unreadQuery = @"
+                SELECT COUNT(*)
+                FROM notifications
+                WHERE is_read = 0
+                AND (student_id = @StudentId OR student_id IS NULL)";
+
+            using var unreadCommand =
+                new MySql.Data.MySqlClient.MySqlCommand(
+                    unreadQuery,
+                    notificationConnection);
+
+            unreadCommand.Parameters.AddWithValue(
+                "@StudentId",
+                studentId.Value);
+
+            unreadNotificationCount =
+                Convert.ToInt32(unreadCommand.ExecuteScalar());
+        }
+    }
+}
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - SmartHostel</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        :root {
+            --sidebar-bg: #0f172a;
+            --main-bg: #f8fafc;
+            --accent-orange: #f59e0b;
+            --sidebar-width: 260px;
+        }
+
+        body {
+            background-color: var(--main-bg);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+        }
+
+        a{
+            text-decoration: none;
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            background-color: var(--sidebar-bg);
+            position: fixed;
+            left: 0;
+            top: 0;
+            display: flex;
+            flex-direction: column;
+            color: #94a3b8;
+            z-index: 1000;
+        }
+
+        .brand-section {
+            padding: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-box {
+            width: 38px;
+            height: 38px;
+            background: var(--accent-orange);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        .brand-name {
+            color: white;
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin: 0;
+            line-height: 1;
+        }
+
+        .brand-sub {
+            font-size: 0.75rem;
+            margin: 0;
+            color: #64748b;
+        }
+
+        .role-badge {
+            background: rgba(255, 255, 255, 0.05);
+            margin: 0 15px 20px;
+            padding: 10px 15px;
+            border-radius: 10px;
+            color: #cbd5e1;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-menu {
+            flex-grow: 1;
+            padding: 0 10px;
+        }
+
+        .nav-link-custom {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 12px 15px;
+            color: #94a3b8;
+            text-decoration: none;
+            border-radius: 8px;
+            margin-bottom: 5px;
+            font-size: 0.95rem;
+            transition: 0.3s;
+        }
+
+        .nav-link-custom:hover {
+            color: white;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .nav-link-custom.active {
+            background: #1e293b;
+            color: #38bdf8;
+            font-weight: 600;
+            position: relative;
+        }
+
+        .nav-link-custom.active::after {
+            content: '';
+            position: absolute;
+            right: 15px;
+            width: 6px;
+            height: 6px;
+            background: #38bdf8;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #38bdf8;
+        }
+
+        /* User Section */
+        .user-section {
+            padding: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .user-avatar {
+            width: 35px;
+            height: 35px;
+            background: var(--accent-orange);
+            color: #000;
+            font-weight: 800;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+        }
+
+        .user-details h6 {
+            color: white;
+            margin: 0;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .user-details p {
+            font-size: 0.75rem;
+            margin: 0;
+            color: #64748b;
+        }
+
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.05);
+            color: #94a3b8;
+            border: none;
+            width: 100%;
+            padding: 8px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+
+        /* Main Content Area */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+        }
+
+        /* Topbar Styling */
+        .top-bar {
+            height: 60px;
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            position: sticky;
+            top: 0;
+            z-index: 999;
+        }
+
+        .page-title {
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+            font-weight: 700;
+            color: #94a3b8;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .date-text {
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+
+        .noti-icon {
+            position: relative;
+            font-size: 1.2rem;
+            color: #64748b;
+            cursor: pointer;
+        }
+
+        .noti-badge {
+            position: absolute;
+            top: -6px;
+            right: -8px;
+            background: #ef4444;
+            color: white;
+            font-size: 0.6rem;
+            padding: 1px 5px;
+            border-radius: 50%;
+            border: 2px solid white;
+        }
+
+        .render-body-container {
+            padding: 30px;
+        }
+
+        /* Help Icon */
+        .help-icon {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            background: #1e293b;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="brand-section">
+            <div class="logo-box">
+                <i class="fas fa-utensils"></i>
+            </div>
+            <div>
+                <h1 class="brand-name">SmartHostel</h1>
+                <p class="brand-sub">Meal Management</p>
+            </div>
+        </div>
+
+        <div class="role-badge">
+            <i class="far fa-user-circle"></i> Student Portal
+        </div>
+
+        <nav class="nav-menu">
+
+            <a asp-controller="Student"
+            asp-action="Dashboard"
+            class="nav-link-custom @(currentAction == "Dashboard" ? "active" : "")">
+                <i class="fas fa-th-large"></i>
+                Dashboard
+            </a>
+
+            <a asp-controller="Student"
+            asp-action="MealBooking"
+            class="nav-link-custom @(currentAction == "MealBooking" ? "active" : "")">
+                <i class="far fa-calendar-check"></i>
+                Meal Booking
+            </a>
+
+            <a asp-controller="Student"
+            asp-action="Wallet"
+            class="nav-link-custom @(currentAction == "Wallet" ? "active" : "")">
+                <i class="far fa-credit-card"></i>
+                My Wallet
+            </a>
+
+            <a asp-controller="Student"
+            asp-action="Report"
+            class="nav-link-custom @(currentAction == "Report" ? "active" : "")">
+                <i class="far fa-file-alt"></i>
+                My Reports
+            </a>
+
+        </nav>
+
+        <div class="user-section">
+            <div class="user-info">
+                <div class="user-avatar">
+                    @(studentName?.Length >= 2
+                        ? studentName.Substring(0, 2).ToUpper()
+                        : studentName?.ToUpper())
+                </div>
+                <div class="user-details">
+                    <h6>@studentName</h6>
+                    <p>@studentEmail</p>
+                </div>
+            </div>
+            <a asp-controller="Account" asp-action="Logout">
+                <button type="submit" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i> Sign Out
+                </button>
+            </a>
+        </div>
+    </aside>  
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Topbar -->
+        <header class="top-bar">
+            <div class="page-title">@pageTitle</div>
+            <div class="topbar-right">
+                <span class="date-text">
+                    @DateTime.Now.ToString("ddd, dd MMM yyyy")
+                </span>
+                <a asp-controller="Student"
+                   asp-action="Notifications"
+                   class="noti-icon"
+                   title="Notifications">
+                    <i class="far fa-bell"></i>
+                    @if (unreadNotificationCount > 0)
+                    {
+                        <span class="noti-badge">
+                            @(unreadNotificationCount > 99
+                                ? "99+"
+                                : unreadNotificationCount.ToString())
+                        </span>
+                    }else
+                    {
+                        <span class="noti-badge">0</span>
+                    }
+                </a>
+            </div>
+        </header>
+
+        <!-- Dynamic Body Content -->
+        <div class="render-body-container">
+            @RenderBody()
+        </div>
+    </main>
+
+    <div class="help-icon">
+        <i class="fas fa-question"></i>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

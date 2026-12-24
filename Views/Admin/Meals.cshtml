@@ -1,0 +1,184 @@
+@model AdminMealsViewModel
+
+@{
+    ViewData["Title"] = "Meal Management";
+    Layout = "_AdminLayout";
+}
+
+<div class="main-content-wrapper" style="background-color: #f8f9fa; min-height: 100vh; font-family: 'Inter', -apple-system, sans-serif;">
+    
+    <!-- Header Section -->
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <h2 class="fw-bold mb-0 text-dark">Meal Management</h2>
+            <p class="text-muted mb-0">Configure meal types, prices, and descriptions</p>
+        </div>
+    </div>
+
+     @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm mb-4" role="alert">
+            <i class="fas fa-check-circle me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+     @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm mb-4" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Main Table Card -->
+    <div class="card border-0 shadow-sm" style="border-radius: 12px; overflow: hidden;">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.05em; color: #6c757d;">
+                    <tr>
+                        <th class="ps-4 py-3 border-0">Meal Type</th>
+                        <th class="py-3 border-0">Price</th>
+                        <th class="py-3 border-0">Description</th>
+                        <th class="py-3 border-0">Status</th>
+                        <th class="pe-4 py-3 border-0 text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Meals.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center py-5 text-muted">
+                                <i class="fas fa-inbox fa-2x mb-3 d-block opacity-25"></i>
+                                No meals found
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (AdminMealRowViewModel meal in Model.Meals)
+                        {
+                            <tr>
+                                <td class="ps-4 py-3">
+                                    <div class="d-flex align-items-center">
+                                        <!-- Meal Icon Circle -->
+                                        @{
+                                            var (icon, color, bg) = meal.MealType switch {
+                                                "Breakfast" => ("fa-coffee", "#FF6B6B", "#ffebee"),
+                                                "Lunch" => ("fa-utensils", "#4ECDC4", "#e0f2f1"),
+                                                "Dinner" => ("fa-moon", "#45B7D1", "#e1f5fe"),
+                                                _ => ("fa-utensils", "#6c757d", "#f5f5f5")
+                                            };
+                                        }
+                                        <div class="rounded-circle d-flex align-items-center justify-content-center me-3" 
+                                             style="width: 40px; height: 40px; background-color: @bg; color: @color;">
+                                            <i class="fas @icon"></i>
+                                        </div>
+                                        <div class="fw-bold text-dark" style="font-size: 0.95rem;">@meal.MealType</div>
+                                    </div>
+                                </td>
+                                <td class="py-3">
+                                    <span class="fw-bold" style="color: #2e7d32;">৳ @meal.Price.ToString("F2")</span>
+                                </td>
+                                <td class="py-3">
+                                    <div class="text-muted meal-desc-text" style="font-size: 0.85rem; max-width: 250px;" id="desc-@meal.MealRateId">
+                                        @(string.IsNullOrWhiteSpace(meal.Description) ? "No description provided" : meal.Description)
+                                    </div>
+                                </td>
+                                <td class="py-3">
+                                    @if (meal.IsActive)
+                                    {
+                                        <span class="badge rounded-pill px-3 py-2" style="background-color: #e8f5e9; color: #2e7d32; font-weight: 600;">
+                                            active
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge rounded-pill px-3 py-2" style="background-color: #f5f5f5; color: #9e9e9e; font-weight: 600;">
+                                            inactive
+                                        </span>
+                                    }
+                                </td>
+                                <td class="pe-4 py-3 text-end">
+                                    <button class="btn btn-link p-0 text-muted" 
+                                            onclick='editMeal(@meal.MealRateId, @Html.Raw(Json.Serialize(meal.MealType)), @Html.Raw(Json.Serialize(meal.Description)))'
+                                            title="Edit Description">
+                                        <i class="fas fa-pen" style="font-size: 0.9rem;"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Updated Modal Design -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow" style="border-radius: 16px;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="fw-bold pt-2">Edit Meal Details</h5>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="@Url.Action("UpdateMealDescription", "Admin")">
+                @Html.AntiForgeryToken()
+                <div class="modal-body py-4">
+                    <div class="mb-3">
+                        <label class="form-label text-muted small fw-bold text-uppercase">Meal Type</label>
+                        <input type="text" class="form-control bg-light border-0 py-2 fw-semibold" id="mealType" readonly style="border-radius: 8px;">
+                    </div>
+                    <div class="mb-1">
+                        <label for="description" class="form-label text-muted small fw-bold text-uppercase">Description</label>
+                        <textarea class="form-control border py-2" id="description" name="description" rows="4" 
+                                  placeholder="What's on the menu today?" style="border-radius: 8px; resize: none;"></textarea>
+                    </div>
+                    <small class="text-muted">This description will be visible to students on their dashboard.</small>
+                    <input type="hidden" id="mealRateId" name="mealRateId">
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal" style="border-radius: 8px;">Cancel</button>
+                    <button type="submit" class="btn btn-warning px-4 fw-bold text-dark" style="background-color: #f9a825; border: none; border-radius: 8px;">
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Styling to match the Student Page */
+    .table > :not(caption) > * > * {
+        border-bottom-width: 1px;
+        border-color: #f0f0f0;
+    }
+
+    .meal-desc-text {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .form-control:focus {
+        border-color: #f9a825;
+        box-shadow: 0 0 0 0.25rem rgba(249, 168, 37, 0.15);
+    }
+
+    .btn-link:hover {
+        color: #f9a825 !important;
+    }
+</style>
+
+<script>
+    function editMeal(mealRateId, mealType, description) {
+        document.getElementById('mealRateId').value = mealRateId;
+        document.getElementById('mealType').value = mealType;
+        document.getElementById('description').value = description || '';
+
+        const modal = new bootstrap.Modal(document.getElementById('editModal'));
+        modal.show();
+    }
+</script>

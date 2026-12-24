@@ -1,0 +1,80 @@
+@model meal_management.Models.AdminDashboardViewModel
+
+@{
+    ViewData["Title"] = "Admin Dashboard";
+    Layout = "_AdminLayout";
+    string? adminName = Context.Session.GetString("AdminName");
+    decimal maxRevenue = Model.MonthlyRevenueData.Count == 0 ? 1 : Math.Max(Model.MonthlyRevenueData.Max(item => item.Revenue), 1);
+}
+
+<style>
+    .dashboard-heading { display:flex; justify-content:space-between; align-items:end; gap:20px; margin-bottom:26px; }
+    .dashboard-heading h1 { color:#0f172a; font-size:1.8rem; font-weight:750; margin:0; }
+    .dashboard-heading p { color:#64748b; margin:6px 0 0; }
+    .dashboard-date { color:#64748b; font-size:.85rem; white-space:nowrap; }
+    .metric-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-bottom:22px; }
+    .metric-card, .dashboard-panel { background:#fff; border:1px solid #e2e8f0; border-radius:12px; }
+    .metric-card { padding:20px; position:relative; overflow:hidden; }
+    .metric-card::after { content:""; width:70px; height:70px; border-radius:50%; background:#fff7ed; position:absolute; right:-26px; bottom:-30px; }
+    .metric-label { color:#64748b; font-size:.82rem; font-weight:650; text-transform:uppercase; letter-spacing:.04em; }
+    .metric-value { color:#0f172a; font-size:1.65rem; font-weight:750; margin:8px 0 4px; }
+    .metric-note { color:#94a3b8; font-size:.78rem; }
+    .metric-icon { position:absolute; right:18px; top:18px; width:34px; height:34px; display:grid; place-items:center; border-radius:9px; background:#fff7ed; color:#ea580c; z-index:1; }
+    .dashboard-grid { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(300px,.65fr); gap:20px; }
+    .dashboard-panel { padding:22px; margin-bottom:20px; }
+    .panel-heading { display:flex; justify-content:space-between; align-items:start; margin-bottom:22px; }
+    .panel-heading h2 { color:#0f172a; font-size:1.05rem; font-weight:750; margin:0; }
+    .panel-heading p { color:#94a3b8; font-size:.8rem; margin:5px 0 0; }
+    .total-revenue { color:#0f172a; font-weight:750; font-size:1.1rem; text-align:right; }
+    .total-revenue small { color:#94a3b8; font-size:.7rem; font-weight:500; }
+    .revenue-chart { height:190px; display:flex; align-items:end; gap:clamp(10px,2.5vw,28px); border-bottom:1px solid #e2e8f0; padding:0 8px; }
+    .revenue-column { flex:1; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:end; gap:8px; min-width:35px; }
+    .revenue-amount { color:#64748b; font-size:.72rem; }
+    .revenue-bar { width:min(42px,72%); min-height:5px; border-radius:6px 6px 0 0; background:#fb923c; }
+    .revenue-column:last-child .revenue-bar { background:#0f766e; }
+    .revenue-month { color:#64748b; font-size:.74rem; padding-bottom:10px; }
+    .session-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+    .session-card { background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:15px; }
+    .session-top { display:flex; justify-content:space-between; align-items:start; }
+    .session-icon { font-size:1.25rem; }
+    .session-card h3 { color:#0f172a; font-size:.9rem; margin:10px 0 3px; }
+    .session-time { color:#64748b; font-size:.72rem; }
+    .session-count { color:#0f172a; font-size:1.2rem; font-weight:750; margin-top:18px; }
+    .session-count small { color:#94a3b8; font-size:.72rem; font-weight:500; }
+    .session-collected { color:#0f766e; font-size:.74rem; font-weight:650; margin-top:4px; }
+    .activity-row, .alert-row { display:flex; align-items:center; gap:12px; padding:13px 0; border-bottom:1px solid #f1f5f9; }
+    .activity-row:last-child, .alert-row:last-child { border-bottom:0; padding-bottom:0; }
+    .avatar { width:36px; height:36px; display:grid; place-items:center; flex:0 0 36px; border-radius:50%; background:#ffedd5; color:#c2410c; font-size:.75rem; font-weight:750; }
+    .activity-main, .alert-main { min-width:0; flex:1; }
+    .activity-name, .alert-name { color:#1e293b; font-size:.85rem; font-weight:700; }
+    .activity-meta, .alert-meta { color:#94a3b8; font-size:.74rem; margin-top:3px; }
+    .activity-amount { color:#0f172a; font-size:.85rem; font-weight:700; text-align:right; }
+    .activity-status { display:block; color:#16a34a; font-size:.68rem; font-weight:650; margin-top:3px; }
+    .activity-date { color:#94a3b8; font-size:.7rem; text-align:right; margin-top:4px; }
+    .alert-balance { color:#dc2626; font-size:.82rem; font-weight:750; }
+    .empty-state { color:#94a3b8; font-size:.82rem; padding:12px 0 2px; }
+    .manage-link { color:#0f766e; font-size:.78rem; font-weight:700; text-decoration:none; }
+    @@media (max-width:1050px) { .metric-grid { grid-template-columns:repeat(2,1fr); } .dashboard-grid { grid-template-columns:1fr; } }
+    @@media (max-width:650px) { .dashboard-heading { align-items:start; flex-direction:column; gap:8px; } .metric-grid, .session-grid { grid-template-columns:1fr; } .dashboard-panel { padding:16px; } .revenue-chart { gap:7px; } .revenue-amount { font-size:.62rem; } .activity-date { display:none; } }
+</style>
+
+<section class="dashboard-heading">
+    <div><h1>Good morning, @adminName</h1><p>Here is what is happening across your hostel today.</p></div>
+    <div class="dashboard-date"><i class="far fa-calendar me-1"></i>@DateTime.Today.ToString("dddd, dd MMMM yyyy")</div>
+</section>
+
+<section class="metric-grid">
+    <div class="metric-card"><div class="metric-icon"><i class="fas fa-users"></i></div><div class="metric-label">Active Students</div><div class="metric-value">@Model.ActiveStudents</div><div class="metric-note">Currently enrolled</div></div>
+    <div class="metric-card"><div class="metric-icon"><i class="fas fa-utensils"></i></div><div class="metric-label">Today's Meals</div><div class="metric-value">@Model.TodayMeals</div><div class="metric-note">Across all sessions</div></div>
+    <div class="metric-card"><div class="metric-icon"><i class="fas fa-chart-line"></i></div><div class="metric-label">Monthly Revenue</div><div class="metric-value">৳@Model.MonthlyRevenue.ToString("N0")</div><div class="metric-note">Current month</div></div>
+    <div class="metric-card"><div class="metric-icon"><i class="fas fa-triangle-exclamation"></i></div><div class="metric-label">Total Due</div><div class="metric-value">৳@Model.TotalDue.ToString("N0")</div><div class="metric-note">@Model.LowBalanceCount low-balance alert(s)</div></div>
+</section>
+
+<div class="dashboard-grid">
+    <div>
+        <section class="dashboard-panel"><div class="panel-heading"><div><h2>Monthly Revenue</h2><p>Last 6 months</p></div><div class="total-revenue">৳@Model.SixMonthRevenue.ToString("N0")<small> total revenue</small></div></div><div class="revenue-chart">@foreach (var month in Model.MonthlyRevenueData) { <div class="revenue-column"><span class="revenue-amount">৳@month.Revenue.ToString("N0")</span><div class="revenue-bar" style="height:@Math.Max(month.Revenue / maxRevenue * 100, 3)%"></div><span class="revenue-month">@month.Month</span></div> }</div></section>
+        <section class="dashboard-panel"><div class="panel-heading"><div><h2>Today's Sessions</h2><p>Live meal collection overview</p></div></div><div class="session-grid">@foreach (var session in Model.TodaySessions) { <article class="session-card"><div class="session-top"><span class="session-icon">@session.Icon</span><i class="fas fa-circle text-success" style="font-size:.45rem"></i></div><h3>@session.MealType</h3><div class="session-time">@session.Time</div><div class="session-count">@session.BookedCount<small>/@session.TotalStudents</small></div><div class="session-collected">৳@session.Collected.ToString("N0") collected</div></article> }</div></section>
+        <section class="dashboard-panel"><div class="panel-heading"><div><h2>Recent Meal Activity</h2><p>Latest bookings from students</p></div></div>@if (Model.RecentActivities.Count == 0) { <div class="empty-state">No meal activity found.</div> } @foreach (var activity in Model.RecentActivities) { <div class="activity-row"><div class="avatar">@activity.Initials</div><div class="activity-main"><div class="activity-name">@activity.StudentName</div><div class="activity-meta">@activity.MealType · Room @activity.RoomNumber</div></div><div><div class="activity-amount">৳@activity.Amount.ToString("N0")</div><span class="activity-status">@activity.Status.ToLowerInvariant()</span></div><div class="activity-date">@activity.BookingDate.ToString("dd MMM yyyy")</div></div> }</section>
+    </div>
+    <aside><section class="dashboard-panel"><div class="panel-heading"><div><h2>Low Balance Alerts</h2><p>Students below ৳100</p></div><a class="manage-link" asp-controller="Admin" asp-action="Wallet">Manage wallets <i class="fas fa-arrow-right ms-1"></i></a></div>@if (Model.LowBalanceAlerts.Count == 0) { <div class="empty-state">All student wallets are healthy.</div> } @foreach (var alert in Model.LowBalanceAlerts) { <div class="alert-row"><div class="avatar">@alert.Initials</div><div class="alert-main"><div class="alert-name">@alert.StudentName</div><div class="alert-meta">Room @alert.RoomNumber</div></div><div class="alert-balance">৳@alert.Balance.ToString("N0")</div></div> }</section></aside>
+</div>

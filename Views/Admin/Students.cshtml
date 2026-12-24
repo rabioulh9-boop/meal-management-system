@@ -1,0 +1,340 @@
+@model AdminStudentsViewModel
+
+@{
+    ViewData["Title"] = "Students";
+    Layout = "_AdminLayout";
+}
+
+<div class="main-content-wrapper" style="background-color: #f8f9fa; min-height: 100vh; font-family: 'Inter', -apple-system, sans-serif;">
+    
+    <!-- Header Section -->
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <h2 class="fw-bold mb-0 text-dark">Students</h2>
+            <p class="text-muted mb-0">@Model.Students.Count registered</p>
+        </div>
+        <a href="@Url.Action("CreateStudent")" class="btn btn-warning px-4 py-2 fw-bold text-dark" style="background-color: #f9a825; border: none; border-radius: 8px;">
+            + Add Student
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Search Bar -->
+    <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
+        <div class="card-body p-2">
+            <form method="get" class="position-relative">
+                <i class="fas fa-search position-absolute top-50 translate-middle-y ms-3 text-muted"></i>
+                <input type="text" name="search" value="@Model.SearchQuery" 
+                       class="form-control border-0 ps-5 py-2" 
+                       placeholder="Search by name, room, email, department..."
+                       style="box-shadow: none;">
+                <input type="hidden" name="status" value="@Model.StatusFilter">
+            </form>
+        </div>
+    </div>
+
+    <!-- Table Section -->
+    <div class="card border-0 shadow-sm" style="border-radius: 12px; overflow: hidden;">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.05em; color: #6c757d;">
+                    <tr>
+                        <th class="ps-4 py-3 border-0">Student</th>
+                        <th class="py-3 border-0">Room</th>
+                        <th class="py-3 border-0">Dept</th>
+                        <th class="py-3 border-0">Balance</th>
+                        <th class="py-3 border-0">Status</th>
+                        <th class="pe-4 py-3 border-0">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Students.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">No students found</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var student in Model.Students)
+                        {
+                            <tr>
+                                <td class="ps-4 py-3">
+                                    <div class="d-flex align-items-center">
+                                        <!-- Avatar -->
+                                        <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold me-3" 
+                                             style="width: 40px; height: 40px; background-color: #4285f4; font-size: 0.85rem;">
+                                            @GetInitials(student.Name)
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold text-dark" style="font-size: 0.95rem;">@student.Name</div>
+                                            <div class="text-muted" style="font-size: 0.85rem;">@student.Email</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-3 text-secondary fw-semibold">@student.RoomNumber</td>
+                                <td class="py-3">
+                                    <span class="badge rounded-pill px-3 py-2" style="background-color: #e3f2fd; color: #1976d2; font-weight: 600;">
+                                        CSE
+                                    </span>
+                                </td>
+                                <td class="py-3">
+                                    <span class="fw-bold" style="color: #2e7d32;">৳ @student.WalletBalance.ToString("N0")</span>
+                                </td>
+                                <td class="py-3">
+                                    <span class="badge @(student.IsActive ? "btn-active" : "btn-inactive") rounded-pill px-3 py-2" style="font-weight: 600;">
+                                        @(student.IsActive ? "active" : "inactive")
+                                    </span>
+                                </td>
+                                <td class="pe-4 py-3">
+                                    <div class="d-flex gap-3 align-items-center">
+                                        <!-- Toggle Status Icon -->
+                                        <form method="post" action="@Url.Action("ToggleStudentActive", "Admin")" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="studentId" value="@student.StudentId">
+                                            <input type="hidden" name="activate" value="@(!student.IsActive ? "true" : "false")">
+                                            <button type="submit"
+                                                    class="btn p-0 border-0 bg-transparent"
+                                                    title="Toggle Status">
+
+                                                <i class="@(student.IsActive ? "fas fa-toggle-on text-success" : "fas fa-toggle-off text-danger")"
+                                                style="font-size: 1.3rem;"></i>
+                                            </button>
+                                        </form>
+
+                                        <!-- Edit -->
+                                        <button class="btn btn-link p-0 text-muted"
+                                                onclick='editStudent(
+                                                    @student.StudentId,
+                                                    @Html.Raw(Json.Serialize(student.Name)),
+                                                    @Html.Raw(Json.Serialize(student.Email)),
+                                                    @Html.Raw(Json.Serialize(student.Phone)),
+                                                    @Html.Raw(Json.Serialize(student.RoomNumber)),
+                                                    @student.WalletBalance,
+                                                )'
+                                                title="Edit Student">
+
+                                            <i class="fas fa-pen" style="font-size: 0.9rem;"></i>
+                                        </button>
+
+                                        <!-- Delete -->
+                                        <form method="post" action="@Url.Action("DeleteStudent", "Admin")" class="d-inline" onsubmit="return confirm('Delete student?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="studentId" value="@student.StudentId">
+                                            <button type="submit" class="btn p-0 text-muted border-0 bg-transparent">
+                                                <i class="fas fa-times" style="font-size: 1rem;"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@functions {
+    public string GetInitials(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "ST";
+        var parts = name.Split(' ');
+        if (parts.Length >= 2) return (parts[0][0].ToString() + parts[1][0].ToString()).ToUpper();
+        return name.Substring(0, Math.Min(2, name.Length)).ToUpper();
+    }
+}
+
+<div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true" style="font-family: 'Inter', -apple-system, sans-serif;">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+            
+            <!-- Modal Header -->
+            <div class="modal-header border-0 pt-4 px-4 pb-2">
+                <h5 class="fw-bold text-dark mb-0">
+                    <i class="fas fa-user-edit me-2 text-warning"></i>Edit Student Details
+                </h5>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body px-4 pb-4">
+                <form method="post" action="@Url.Action("EditStudent")" class="needs-validation">
+                    @Html.AntiForgeryToken()
+
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger border-0 shadow-sm mb-4" style="border-radius: 12px; font-size: 0.9rem;">
+                            <div class="fw-bold mb-1"><i class="fas fa-exclamation-triangle me-2"></i>Please fix the following:</div>
+                            @Html.ValidationSummary(false, "", new { @class = "mb-0" })
+                        </div>
+                    }
+
+                    <input type="hidden" name="StudentId" id="StudentId">
+
+                    <!-- Personal Info Row -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="Name" class="form-label text-muted small fw-bold text-uppercase">Full Name *</label>
+                            <input type="text" class="form-control custom-input @(ViewData.ModelState.ContainsKey("Name") ? "is-invalid" : "")" 
+                                   id="Name" name="Name" required placeholder="Enter full name">
+                            <div class="invalid-feedback">Please provide a valid name.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="Email" class="form-label text-muted small fw-bold text-uppercase">Email Address *</label>
+                            <input type="email" class="form-control custom-input @(ViewData.ModelState.ContainsKey("Email") ? "is-invalid" : "")" 
+                                   id="Email" name="Email" required placeholder="email@hostel.edu">
+                            <div class="invalid-feedback">Please provide a valid email.</div>
+                        </div>
+                    </div>
+
+                    <!-- Contact & Room Row -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="Phone" class="form-label text-muted small fw-bold text-uppercase">Phone Number *</label>
+                            <input type="text" class="form-control custom-input @(ViewData.ModelState.ContainsKey("Phone") ? "is-invalid" : "")" 
+                                   id="Phone" name="Phone" required placeholder="017XXXXXXXX">
+                            <div class="invalid-feedback">Please provide a valid phone number.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="RoomNumber" class="form-label text-muted small fw-bold text-uppercase">Room Number *</label>
+                            <input type="text" class="form-control custom-input @(ViewData.ModelState.ContainsKey("RoomNumber") ? "is-invalid" : "")" 
+                                   id="RoomNumber" name="RoomNumber" required placeholder="e.g. 201">
+                            <div class="invalid-feedback">Please provide a valid room number.</div>
+                        </div>
+                    </div>
+
+                    <!-- Account Row -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="Password" class="form-label text-muted small fw-bold text-uppercase">Update Password</label>
+                            <input type="password" readonly class="form-control custom-input" 
+                                   id="Password" name="Password" placeholder="••••••••">
+                            <small class="text-muted mt-1 d-block" style="font-size: 0.75rem;">Leave blank to keep the current password.</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="WalletBalance" class="form-label text-muted small fw-bold text-uppercase">Wallet Balance (৳)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0 text-muted" style="border-radius: 10px 0 0 10px;">৳</span>
+                                <input type="number" step="0.01" class="form-control custom-input border-start-0" 
+                                       id="WalletBalance" readonly name="WalletBalance" style="text-muted border-radius: 0 10px 10px 0;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer Actions -->
+                    <div class="d-flex gap-3 mt-4 pt-2">
+                        <button type="button" class="btn btn-light px-4 flex-grow-1" data-bs-dismiss="modal" style="border-radius: 10px; font-weight: 600;">
+                            Cancel
+                        </button>
+                        <button type="submit" class="btn btn-warning px-4 flex-grow-1 text-dark" style="background-color: #f9a825; border: none; border-radius: 10px; font-weight: 700;">
+                            <i class="fas fa-save me-2"></i>Update Student
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Styling for Inputs */
+    .custom-input {
+        border-radius: 10px;
+        padding: 0.6rem 1rem;
+        border: 1px solid #e0e0e0;
+        background-color: #fff;
+        font-size: 0.95rem;
+        transition: all 0.2s ease;
+    }
+
+    .custom-input:focus {
+        border-color: #f9a825;
+        box-shadow: 0 0 0 0.25rem rgba(249, 168, 37, 0.1);
+        background-color: #fff;
+    }
+
+    /* Validation styles */
+    .is-invalid {
+        border-color: #dc3545 !important;
+    }
+    
+    .form-label {
+        font-weight: 500;
+        color: #333;
+    }
+    
+    .form-control:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+    }
+
+    /* Minimal adjustments for UI polish */
+    .table > :not(caption) > * > * {
+        border-bottom-width: 1px;
+        border-color: #f0f0f0;
+    }
+    
+    .btn-warning:hover {
+        background-color: #f57f17 !important;
+        transform: translateY(-1px);
+    }
+
+    .btn-active {
+        background-color: #e6ffe7 !important;
+        color: #2e7d32 !important;
+    }
+
+    .btn-inactive {
+        background-color: #ffdfdf !important;
+        color: #c62828 !important;
+    }
+
+    /* Remove focus rings */
+    .form-control:focus {
+        border-color: transparent;
+        box-shadow: none;
+    }
+
+    .btn:focus, .btn:active {
+        box-shadow: none !important;
+    }
+</style>
+
+<script>
+    function editStudent(
+        StudentId,
+        Name,
+        Email,
+        Phone,
+        RoomNumber,
+        WalletBalance,
+        IsActive
+    ) {
+        document.getElementById('StudentId').value = StudentId;
+
+        document.getElementById('Name').value = Name || '';
+        document.getElementById('Email').value = Email || '';
+        document.getElementById('Phone').value = Phone || '';
+        document.getElementById('RoomNumber').value = RoomNumber || '';
+
+        // Password should always be empty
+        document.getElementById('Password').value = '';
+
+        document.getElementById('WalletBalance').value = WalletBalance;
+
+
+        const modal = new bootstrap.Modal(
+            document.getElementById('editModal')
+        );
+
+        modal.show();
+    }
+</script>

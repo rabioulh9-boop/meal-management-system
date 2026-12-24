@@ -1,0 +1,697 @@
+@model meal_management.Models.WalletViewModel
+
+@{
+    ViewData["Title"] = "My Wallet";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="wallet-page">
+
+    <!-- PAGE HEADER -->
+    <div class="page-header mb-4">
+
+        <h2 class="fw-bold mb-1">
+            My Wallet
+        </h2>
+
+        <p class="text-muted mb-0">
+            Balance, transactions, and spending history
+        </p>
+
+    </div>
+
+    @if (TempData["WalletSuccess"] is string walletSuccess)
+    {
+        <div class="alert alert-success">@walletSuccess</div>
+    }
+    @if (TempData["WalletError"] is string walletError)
+    {
+        <div class="alert alert-danger">@walletError</div>
+    }
+
+    <div class="transaction-card mb-4 recharge-request-card">
+        <div class="transaction-header p-0 mb-2">
+            <div>
+                <h5 class="fw-bold mb-1">Recharge wallet</h5>
+                <p class="text-muted mb-0 small">Send money to the hostel bKash number and submit the details for approval.</p>
+            </div>
+        </div>
+        <form asp-action="SubmitRecharge" method="post" class="row g-3">
+            @Html.AntiForgeryToken()
+            <div class="col-md-4"><label class="form-label">Amount</label><input name="Amount" type="number" min="1" step="0.01" class="form-control" required placeholder="৳ Amount" /></div>
+            <div class="col-md-4"><label class="form-label">bKash number</label><input name="BkashNumber" class="form-control" required placeholder="01XXXXXXXXX" /></div>
+            <div class="col-md-4"><label class="form-label">Transaction ID</label><input name="TransactionId" class="form-control" required placeholder="Enter TrxID" /></div>
+            <div class="col-12"><button class="btn btn-warning fw-regular" type="submit"><i class="fas fa-paper-plane me-2"></i>Submit recharge request</button></div>
+        </form>
+    </div>
+
+    @if (Model.RechargeRequests.Any())
+    {
+        <div class="transaction-card mb-4">
+            <div class="transaction-header"><h5 class="fw-bold mb-0">Recharge requests</h5></div>
+            @foreach (var request in Model.RechargeRequests)
+            {
+                <div class="transaction-row"><div class="transaction-icon credit-icon"><span>৳</span></div><div class="transaction-info"><div class="transaction-title">৳@request.Amount.ToString("N0") · @request.TransactionId</div><div class="transaction-date">@request.CreatedAt.ToString("yyyy-MM-dd HH:mm") · @request.BkashNumber</div></div><div class="transaction-money"><strong>@request.Status</strong></div></div>
+            }
+        </div>
+    }
+
+
+    <!-- ========================================= -->
+    <!-- WALLET BALANCE CARD -->
+    <!-- ========================================= -->
+
+    <div class="wallet-balance-card mb-4">
+
+        <div class="balance-label">
+            CURRENT BALANCE
+        </div>
+
+        <div class="balance-amount">
+            ৳@Model.Balance.ToString("N0")
+        </div>
+
+
+        <div class="wallet-user">
+
+            <div class="wallet-avatar">
+                @GetInitials(Model.StudentName)
+            </div>
+
+            <div>
+                <div class="wallet-name">
+                    @Model.StudentName
+                </div>
+
+                <div class="wallet-room">
+                    Room @Model.RoomNumber
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ========================================= -->
+    <!-- STAT CARDS -->
+    <!-- ========================================= -->
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-lg-4 col-md-6">
+
+            <div class="wallet-stat-card">
+
+                <div class="wallet-stat-value credit">
+                    ৳@Model.TotalRecharged.ToString("N0")
+                </div>
+
+                <div class="wallet-stat-label">
+                    Total Recharged
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-lg-4 col-md-6">
+
+            <div class="wallet-stat-card">
+
+                <div class="wallet-stat-value debit">
+                    ৳@Model.TotalSpent.ToString("N0")
+                </div>
+
+                <div class="wallet-stat-label">
+                    Total Spent
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-lg-4 col-md-6">
+
+            <div class="wallet-stat-card">
+
+                <div class="wallet-stat-value transactions">
+                    @Model.TransactionCount
+                </div>
+
+                <div class="wallet-stat-label">
+                    Transactions
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ========================================= -->
+    <!-- TRANSACTION HISTORY -->
+    <!-- ========================================= -->
+
+    <div class="transaction-card">
+
+        <div class="transaction-header">
+
+            <h5 class="fw-bold mb-0">
+                Transaction History
+            </h5>
+
+            <span class="transaction-count">
+                @Model.TransactionCount entries
+            </span>
+
+        </div>
+
+
+        @if (Model.Transactions.Any())
+        {
+            <div class="transaction-list">
+
+                @foreach (var transaction in Model.Transactions)
+                {
+                    <div class="transaction-row">
+
+
+                        <!-- ICON -->
+
+                        <div class="transaction-icon
+                            @(transaction.IsCredit
+                                ? "credit-icon"
+                                : "debit-icon")">
+
+                            @if (transaction.IsCredit)
+                            {
+                                <span>↑</span>
+                            }
+                            else
+                            {
+                                <span>↓</span>
+                            }
+
+                        </div>
+
+
+                        <!-- DESCRIPTION -->
+
+                        <div class="transaction-info">
+
+                            <div class="transaction-title
+                                @(transaction.TransactionType.Equals(
+                                    "Meal Refund",
+                                    StringComparison.OrdinalIgnoreCase)
+                                    ? "cancelled-transaction-title"
+                                    : "")">
+
+                                @if (transaction.TransactionType.Equals(
+                                    "Meal Refund",
+                                    StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span>Cancelled amount</span>
+                                }
+                                else if (!string.IsNullOrWhiteSpace(
+                                    transaction.Description))
+                                {
+                                    @transaction.Description
+                                }
+                                else
+                                {
+                                    @transaction.TransactionType
+                                }
+
+                            </div>
+
+                            <div class="transaction-date">
+
+                                @transaction.Date.ToString(
+                                    "yyyy-MM-dd")
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- AMOUNT -->
+
+                        <div class="transaction-money">
+
+                            <div class="
+                                @(transaction.IsCredit
+                                    ? "credit-text"
+                                    : "debit-text")">
+
+                                @if (transaction.IsCredit)
+                                {
+                                    <span>+৳@transaction.Amount.ToString("N0")</span>
+                                }
+                                else
+                                {
+                                    <span>-৳@Math.Abs(transaction.Amount).ToString("N0")</span>
+                                }
+
+                            </div>
+
+
+                            <div class="transaction-balance">
+
+                                bal ৳@transaction.BalanceAfter.ToString("N0")
+
+                            </div>
+
+                        </div>
+
+
+                    </div>
+                }
+
+            </div>
+        }
+        else
+        {
+            <div class="empty-wallet">
+
+                <div class="empty-icon">
+                    💳
+                </div>
+
+                <h5 class="fw-bold">
+                    No transactions yet
+                </h5>
+
+                <p class="text-muted mb-0">
+                    Your wallet transactions will appear here.
+                </p>
+
+            </div>
+        }
+
+    </div>
+
+
+    <!-- ========================================= -->
+    <!-- MEAL RATE HISTORY -->
+    <!-- ========================================= -->
+
+    <div class="transaction-card meal-rate-history-card">
+
+        <div class="transaction-header">
+
+            <h5 class="fw-bold mb-0">
+                Meal Rate History
+            </h5>
+
+            <span class="transaction-count">
+                Total spent: ৳@Model.TotalSpent.ToString("N0")
+            </span>
+
+        </div>
+
+        @if (Model.RecentBookings.Any())
+        {
+            <div class="meal-rate-history-list">
+                @foreach (var booking in Model.RecentBookings)
+                {
+                    <div class="meal-rate-history-row">
+                        <div>
+                            <div class="transaction-title">
+                                @booking.MealType
+                            </div>
+
+                            <div class="transaction-date">
+                                @booking.BookingDate.ToString("yyyy-MM-dd")
+                            </div>
+                        </div>
+
+                        <div class="meal-rate-history-price">
+                            ৳@booking.Price.ToString("N0")
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-wallet">
+                No meal rate history yet.
+            </div>
+        }
+
+    </div>
+
+</div>
+
+
+@functions {
+
+    string GetInitials(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return "U";
+
+        string[] parts =
+            name.Trim()
+                .Split(
+                    ' ',
+                    StringSplitOptions.RemoveEmptyEntries
+                );
+
+        if (parts.Length == 1)
+            return parts[0][0].ToString().ToUpper();
+
+        return (
+            parts[0][0].ToString() +
+            parts[^1][0].ToString()
+        ).ToUpper();
+    }
+
+}
+
+
+<style>
+
+    .wallet-page {
+        padding-bottom: 40px;
+    }
+
+
+    /* PAGE HEADER */
+
+    .page-header h2 {
+        color: #172033;
+        font-size: 22px;
+    }
+
+    .page-header p {
+        font-size: 14px;
+        color: #61708c !important;
+    }
+
+
+    /* BALANCE CARD */
+
+    .wallet-balance-card {
+        min-height: 164px;
+        border-radius: 16px;
+
+        padding: 26px 25px;
+
+        background:
+            linear-gradient(
+                110deg,
+                #111d35,
+                #314866
+            );
+
+        color: white;
+    }
+
+    .balance-label {
+        font-size: 11px;
+        letter-spacing: 1.5px;
+        font-weight: 600;
+        color: #9eacc1;
+        margin-bottom: 8px;
+    }
+
+    .balance-amount {
+        font-size: 36px;
+        font-weight: 800;
+        color: #42d987;
+        margin-bottom: 17px;
+    }
+
+
+    /* USER */
+
+    .wallet-user {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .wallet-avatar {
+        width: 34px;
+        height: 34px;
+
+        border-radius: 50%;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        background: #f59e0b;
+        color: #172033;
+
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .wallet-name {
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .wallet-room {
+        font-size: 12px;
+        color: #a9b5c7;
+    }
+
+
+    /* STAT CARDS */
+
+    .wallet-stat-card {
+        background: white;
+
+        border: 1px solid #e7edf4;
+
+        border-radius: 12px;
+
+        padding: 18px 16px;
+
+        min-height: 79px;
+    }
+
+    .wallet-stat-value {
+        font-size: 20px;
+        font-weight: 800;
+        margin-bottom: 3px;
+    }
+
+    .wallet-stat-value.credit {
+        color: #2dbb7c;
+    }
+
+    .wallet-stat-value.debit {
+        color: #f04444;
+    }
+
+    .wallet-stat-value.transactions {
+        color: #377df5;
+    }
+
+    .wallet-stat-label {
+        color: #566987;
+        font-size: 12px;
+    }
+
+
+    /* TRANSACTION CARD */
+
+    .transaction-card {
+        background: white;
+        border: 1px solid #e7edf4;
+        border-radius: 14px;
+        overflow: hidden;
+        padding: 20px;
+    }
+
+    .meal-rate-history-card {
+        margin-top: 24px;
+    }
+
+    .meal-rate-history-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 13px 20px;
+        border-top: 1px solid #edf0f4;
+    }
+
+    .meal-rate-history-row:hover {
+        background: #fafbfd;
+    }
+
+    .meal-rate-history-price {
+        color: #f04444;
+        font-size: 0.85rem;
+        font-weight: 700;
+    }
+
+    .transaction-header {
+        height: 53px;
+        padding: 0 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid #edf1f5;
+    }
+
+    .transaction-header h5 {
+        font-size: 14px;
+        color: #172033;
+    }
+
+    .transaction-count {
+        color: #8191ad;
+        font-size: 12px;
+    }
+
+
+    /* TRANSACTION ROW */
+
+    .transaction-row {
+        min-height: 78px;
+
+        display: flex;
+        align-items: center;
+
+        padding: 14px 20px;
+
+        border-bottom: 1px solid #edf1f5;
+    }
+
+    .transaction-row:last-child {
+        border-bottom: none;
+    }
+
+
+    /* ICON */
+
+    .transaction-icon {
+        width: 32px;
+        height: 32px;
+
+        border-radius: 50%;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        margin-right: 12px;
+
+        font-size: 18px;
+        font-weight: 500;
+    }
+
+    .debit-icon {
+        background: #fff0f0;
+        color: #ff4d4d;
+    }
+
+    .credit-icon {
+        background: #ecfff5;
+        color: #20b978;
+    }
+
+
+    /* INFO */
+
+    .transaction-info {
+        flex: 1;
+    }
+
+    .transaction-title {
+        font-size: 14px;
+        font-weight: 500;
+        color: #27364f;
+        margin-bottom: 2px;
+    }
+
+    .cancelled-transaction-title {
+        color: #d64040;
+        font-weight: 700;
+    }
+
+    .transaction-date {
+        font-size: 12px;
+        color: #7890b1;
+    }
+
+
+    /* MONEY */
+
+    .transaction-money {
+        text-align: right;
+    }
+
+    .credit-text {
+        color: #20b978;
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .debit-text {
+        color: #ff4444;
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .transaction-balance {
+        color: #7890b1;
+        font-size: 11px;
+        margin-top: 3px;
+    }
+
+
+    /* EMPTY */
+
+    .empty-wallet {
+        padding: 60px 20px;
+        text-align: center;
+    }
+
+    .empty-icon {
+        font-size: 40px;
+        margin-bottom: 12px;
+    }
+
+
+    /* MOBILE */
+
+    @@media (max-width: 576px) {
+
+        .wallet-balance-card {
+            padding: 22px 20px;
+        }
+
+        .balance-amount {
+            font-size: 30px;
+        }
+
+        .transaction-row {
+            padding: 13px 12px;
+        }
+
+        .transaction-title {
+            font-size: 13px;
+        }
+
+        .meal-rate-history-row {
+            padding: 13px 12px;
+        }
+
+        .meal-rate-history-price {
+            white-space: nowrap;
+        }
+
+    }
+
+</style>

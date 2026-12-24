@@ -1,0 +1,568 @@
+@model meal_management.Models.StudentDashboardViewModel
+
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<style>
+    .dashboard-wrapper {
+        color: #172033;
+    }
+
+    .welcome-section {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 26px;
+    }
+
+    .welcome-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+
+    .welcome-info {
+        color: #526581;
+        font-size: 0.9rem;
+    }
+
+    .wallet-top {
+        text-align: right;
+    }
+
+    .wallet-top-label {
+        color: #71809a;
+        font-size: 0.8rem;
+        margin-bottom: 2px;
+    }
+
+    .wallet-top-value {
+        color: #00a878;
+        font-size: 1.35rem;
+        font-weight: 700;
+    }
+
+    /* Statistics */
+
+    .stat-card {
+        background: white;
+        border: 1px solid #e6ebf2;
+        border-radius: 12px;
+        padding: 20px 16px;
+        height: 100%;
+    }
+
+    .stat-value {
+        font-size: 1.55rem;
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+
+    .stat-label {
+        color: #526581;
+        font-size: 0.8rem;
+    }
+
+    .stat-blue {
+        color: #2879ed;
+    }
+
+    .stat-orange {
+        color: #ff8a25;
+    }
+
+    .stat-green {
+        color: #00a878;
+    }
+
+    /* Main cards */
+
+    .dashboard-card {
+        background: white;
+        border: 1px solid #e6ebf2;
+        border-radius: 12px;
+        overflow: hidden;
+        height: 100%;
+    }
+
+    .dashboard-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 20px;
+    }
+
+    .dashboard-card-title {
+        font-size: 0.85rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .dashboard-card-link {
+        font-size: 0.8rem;
+        color: #075ff5;
+        text-decoration: none;
+    }
+
+    /* Today's meals */
+
+    .meal-list {
+        padding: 0 20px 20px;
+    }
+
+    .today-meal {
+        background: #f7f9fb;
+        border-radius: 12px;
+        padding: 13px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+    }
+
+    .today-meal:last-child {
+        margin-bottom: 0;
+    }
+
+    .meal-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .meal-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: #fff1df;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+    }
+
+    .meal-name {
+        font-size: 0.9rem;
+        font-weight: 700;
+        margin-bottom: 1px;
+    }
+
+    .meal-time {
+        color: #71809a;
+        font-size: 0.75rem;
+    }
+
+    .meal-right {
+        text-align: right;
+    }
+
+    .meal-price {
+        font-size: 0.85rem;
+        font-weight: 700;
+        margin-bottom: 3px;
+    }
+
+    .meal-status {
+        display: inline-block;
+        padding: 3px 9px;
+        border-radius: 20px;
+        font-size: 0.7rem;
+        font-weight: 600;
+    }
+
+    .booked-status {
+        background: #dff8ef;
+        color: #00a878;
+    }
+
+    .not-booked-status {
+        background: #edf1f5;
+        color: #526581;
+    }
+
+    /* Transactions */
+
+    .transaction-list {
+        padding: 0;
+    }
+
+    .transaction-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 13px 20px;
+        border-top: 1px solid #edf0f4;
+    }
+
+    .transaction-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .transaction-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #f3fff0;
+        color: #00a878;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+    }
+
+    .transaction-title {
+        font-size: 0.8rem;
+        font-weight: 500;
+        margin-bottom: 1px;
+    }
+
+    .transaction-date {
+        color: #71809a;
+        font-size: 0.72rem;
+    }
+
+    .transaction-right {
+        text-align: right;
+    }
+
+    .transaction-amount {
+        color: #00a878;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .transaction-balance {
+        color: #71809a;
+        font-size: 0.72rem;
+    }
+
+    .empty-message {
+        color: #71809a;
+        font-size: 0.8rem;
+        text-align: center;
+        padding: 30px;
+    }
+
+    @@media (max-width: 768px) {
+        .welcome-section {
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .wallet-top {
+            text-align: left;
+        }
+    }
+</style>
+
+
+<div class="dashboard-wrapper">
+
+    <!-- ================================================= -->
+    <!-- WELCOME HEADER -->
+    <!-- ================================================= -->
+
+    <div class="welcome-section">
+
+        <div>
+            <div class="welcome-title">
+                Hello, @Model.StudentName 👋
+            </div>
+
+            <div class="welcome-info">
+                Room: @Model.RoomNumber · CSE ·
+                @DateTime.Now.ToString("MMMM dd, yyyy")
+            </div>
+        </div>
+
+        <div class="wallet-top">
+
+            <div class="wallet-top-label">
+                Wallet Balance
+            </div>
+
+            <div class="wallet-top-value">
+                ৳@Model.WalletBalance.ToString("N0")
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ================================================= -->
+    <!-- STATISTICS -->
+    <!-- ================================================= -->
+
+    <div class="row g-3 mb-4">
+
+        <!-- Meals This Month -->
+
+        <div class="col-lg-3 col-md-6">
+
+            <div class="stat-card">
+
+                <div class="stat-value stat-blue">
+                    @Model.MealsThisMonth
+                </div>
+
+                <div class="stat-label">
+                    Meals This Month
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Total Spent -->
+
+        <div class="col-lg-3 col-md-6">
+
+            <div class="stat-card">
+
+                <div class="stat-value stat-orange">
+                    ৳@Model.TotalSpent.ToString("N0")
+                </div>
+
+                <div class="stat-label">
+                    Total Spent
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Today Booked -->
+
+        <div class="col-lg-3 col-md-6">
+
+            <div class="stat-card">
+
+                <div class="stat-value stat-green">
+                    @Model.TodayBooked
+                </div>
+
+                <div class="stat-label">
+                    Today Booked
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Wallet Balance -->
+
+        <div class="col-lg-3 col-md-6">
+
+            <div class="stat-card">
+
+                <div class="stat-value stat-green">
+                    ৳@Model.WalletBalance.ToString("N0")
+                </div>
+
+                <div class="stat-label">
+                    Wallet Balance
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ================================================= -->
+    <!-- TODAY'S MEALS + RECENT TRANSACTIONS -->
+    <!-- ================================================= -->
+
+    <div class="row g-4">
+
+        <!-- ================================================= -->
+        <!-- TODAY'S MEALS -->
+        <!-- ================================================= -->
+
+        <div class="col-lg-6">
+
+            <div class="dashboard-card">
+
+                <div class="dashboard-card-header">
+
+                    <h6 class="dashboard-card-title">
+                        Today's Meals
+                    </h6>
+
+                    <a asp-controller="MealBooking"
+                       asp-action="Index"
+                       class="dashboard-card-link">
+
+                        Book meals →
+                    </a>
+
+                </div>
+
+
+                <div class="meal-list">
+
+                    @if (Model.TodayMeals != null &&
+                         Model.TodayMeals.Any())
+                    {
+                        foreach (var meal in Model.TodayMeals)
+                        {
+                            <div class="today-meal">
+
+                                <div class="meal-left">
+
+                                    <div class="meal-icon">
+                                        @meal.Icon
+                                    </div>
+
+                                    <div>
+
+                                        <div class="meal-name">
+                                            @meal.MealType
+                                        </div>
+
+                                        <div class="meal-time">
+                                            @meal.Time
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+
+                                <div class="meal-right">
+
+                                    <div class="meal-price">
+
+                                        ৳@meal.Price.ToString("N0")
+
+                                    </div>
+
+
+                                    @if (meal.IsBooked)
+                                    {
+                                        <span class="meal-status booked-status">
+                                            booked
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="meal-status not-booked-status">
+                                            Not booked
+                                        </span>
+                                    }
+
+                                </div>
+
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="empty-message">
+                            No meals available today.
+                        </div>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- ================================================= -->
+        <!-- RECENT TRANSACTIONS -->
+        <!-- ================================================= -->
+
+        <div class="col-lg-6">
+
+            <div class="dashboard-card">
+
+                <div class="dashboard-card-header">
+
+                    <h6 class="dashboard-card-title">
+                        Recent Transactions
+                    </h6>
+
+                    <a href="#"
+                       class="dashboard-card-link">
+
+                        View all →
+
+                    </a>
+
+                </div>
+
+
+                <div class="transaction-list">
+
+                    @if (Model.RecentTransactions != null &&
+                         Model.RecentTransactions.Any())
+                    {
+                        foreach (var transaction in Model.RecentTransactions)
+                        {
+                            <div class="transaction-item">
+
+                                <div class="transaction-left">
+
+                                    <div class="transaction-icon">
+                                        ↑
+                                    </div>
+
+                                    <div>
+
+                                        <div class="transaction-title">
+                                            @transaction.MealType booking
+                                        </div>
+
+                                        <div class="transaction-date">
+                                            @transaction.Date.ToString("yyyy-MM-dd")
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+
+                                <div class="transaction-right">
+
+                                    <div class="transaction-amount">
+                                        +৳@transaction.Amount.ToString("N0")
+                                    </div>
+
+                                    @* 
+                                       এখানে transaction-এর পরে
+                                       remaining balance দেখাতে চাইলে
+                                       পরে আলাদা query/model property
+                                       add করব।
+                                    *@
+
+                                </div>
+
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="empty-message">
+                            No recent transactions.
+                        </div>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

@@ -1,0 +1,176 @@
+@model meal_management.Models.StudentRegisterViewModel
+
+@{
+    ViewData["Title"] = "Create Account";
+    Layout = null;
+}
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<div class="main-wrapper">
+    <!-- Left Section (Same as Login) -->
+    <div class="left-panel">
+        <div class="grid-overlay"></div>
+        <div class="content-box">
+            <div class="brand">
+                <div class="logo-icon">
+                    <i class="fas fa-utensils"></i>
+                </div>
+                <div>
+                    <h4 class="brand-name">SmartHostel</h4>
+                    <p class="brand-sub">Meal Management System</p>
+                </div>
+            </div>
+
+            <div class="hero-text">
+                <h1>Manage meals.</h1>
+                <h1 class="text-orange">Effortlessly.</h1>
+                <p class="hero-desc">
+                    A complete hostel meal management platform — <br />
+                    book meals, track spending, manage students, <br />
+                    and generate reports all in one place.
+                </p>
+            </div>
+
+            <div class="stats-container">
+                <div class="stat-card">
+                    <h2 class="stat-val">8</h2>
+                    <p class="stat-label">Students</p>
+                </div>
+                <div class="stat-card">
+                    <h2 class="stat-val">3x</h2>
+                    <p class="stat-label">Daily Meals</p>
+                </div>
+                <div class="stat-card">
+                    <h2 class="stat-val">৳55K</h2>
+                    <p class="stat-label">Revenue (Jul)</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Section (Registration Form) -->
+    <div class="right-panel">
+        <div class="register-form-container">
+            <div class="mb-4">
+                <h2 class="form-title">Create account</h2>
+                <p class="form-subtitle">Join our hostel meal community today</p>
+            </div>
+
+            <form asp-controller="Account" asp-action="Register" method="post">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                <div class="row">
+                    <!-- Full Name -->
+                    <div class="col-md-12 mb-3">
+                        <label asp-for="Name" class="custom-label text-uppercase">Full Name</label>
+                        <input asp-for="Name" class="form-control custom-input" placeholder="John Doe" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Email Address -->
+                    <div class="col-md-12 mb-3">
+                        <label asp-for="Email" class="custom-label text-uppercase">Email Address</label>
+                        <input asp-for="Email" class="form-control custom-input" placeholder="example@email.com" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Phone and Room Number (Side by side) -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Phone" class="custom-label text-uppercase">Phone</label>
+                        <input asp-for="Phone" class="form-control custom-input" placeholder="01XXXXXXXXX" />
+                        <span asp-validation-for="Phone" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="RoomNumber" class="custom-label text-uppercase">Room No</label>
+                        <input asp-for="RoomNumber" class="form-control custom-input" placeholder="302-B" />
+                        <span asp-validation-for="RoomNumber" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Passwords -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Password" class="custom-label text-uppercase">Password</label>
+                        <input asp-for="Password" type="password" class="form-control custom-input" placeholder="••••••••" />
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6 mb-4">
+                        <label asp-for="ConfirmPassword" class="custom-label text-uppercase">Confirm</label>
+                        <input asp-for="ConfirmPassword" type="password" class="form-control custom-input" placeholder="••••••••" />
+                        <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-signin w-100 mb-3">Create Account</button>
+
+                <div class="text-center mt-2">
+                    <p class="text-muted small">
+                        Already have an account? 
+                        <a asp-controller="Account" asp-action="Login" class="text-orange fw-bold text-decoration-none">Sign In</a>
+                    </p>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Floating Help Button -->
+    <div class="help-btn">
+        <i class="fas fa-question"></i>
+    </div>
+</div>
+
+<style>
+    :root {
+        --primary-dark: #0b1120;
+        --accent-orange: #f59e0b;
+        --text-muted: #94a3b8;
+    }
+
+    body, html { height: 100%; margin: 0; font-family: 'Inter', sans-serif; overflow-x: hidden; }
+    .main-wrapper { display: flex; min-height: 100vh; position: relative; }
+
+    /* Left Panel (Consistent with Login) */
+    .left-panel { flex: 1.1; background-color: var(--primary-dark); position: relative; color: white; display: flex; align-items: center; padding: 0 80px; }
+    .grid-overlay { position: absolute; inset: 0; opacity: 0.08; background-image: linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px); background-size: 40px 40px; }
+    .content-box { position: relative; z-index: 10; width: 100%; }
+    
+    .brand { display: flex; align-items: center; gap: 15px; margin-bottom: 50px; }
+    .logo-icon { width: 42px; height: 42px; background: var(--accent-orange); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+    .brand-name { font-size: 1.2rem; font-weight: 700; margin: 0; }
+    .brand-sub { color: var(--text-muted); font-size: 0.85rem; margin: 0; }
+
+    .hero-text h1 { font-size: 4rem; font-weight: 800; margin: 0; line-height: 1.1; letter-spacing: -1px; }
+    .text-orange { color: var(--accent-orange); }
+    .hero-desc { margin-top: 25px; font-size: 1.1rem; color: #cbd5e1; line-height: 1.6; }
+
+    .stats-container { display: flex; gap: 20px; margin-top: 100px; }
+    .stat-card { background: rgba(30, 41, 59, 0.5); padding: 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); flex: 1; }
+    .stat-val { color: var(--accent-orange); font-weight: 800; font-size: 1.6rem; margin-bottom: 5px; }
+    .stat-label { margin: 0; color: #64748b; font-size: 0.8rem; font-weight: 500; }
+
+    /* Right Panel (Registration Specific) */
+    .right-panel { flex: 1; background-color: white; display: flex; align-items: center; justify-content: center; padding: 60px; }
+    .register-form-container { width: 100%; max-width: 500px; }
+    
+    .form-title { font-size: 1.8rem; font-weight: 700; color: #0f172a; }
+    .form-subtitle { color: #64748b; margin-bottom: 25px; font-size: 0.95rem; }
+
+    .custom-label { font-size: 0.7rem; font-weight: 700; color: #475569; letter-spacing: 0.5px; margin-bottom: 8px; display: block; }
+    .custom-input { padding: 12px 14px; border-radius: 10px; border: 1px solid #e2e8f0; font-size: 0.9rem; transition: 0.2s; }
+    .custom-input:focus { border-color: var(--accent-orange); box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.1); }
+
+    .btn-signin { background-color: var(--accent-orange); border: none; color: white; padding: 14px; border-radius: 10px; font-weight: 700; font-size: 1rem; transition: 0.2s; margin-top: 10px; }
+    .btn-signin:hover { background-color: #d97706; transform: translateY(-1px); }
+
+    .help-btn { position: fixed; bottom: 20px; right: 20px; width: 45px; height: 45px; background: #334155; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.1); cursor: pointer; z-index: 100; }
+
+    @@media (max-width: 1024px) {
+        .left-panel { display: none; }
+        .right-panel { background-color: #f8fafc; padding: 30px; }
+    }
+</style>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,361 @@
+@model meal_management.Models.AdminNotificationViewModel
+
+@{
+    ViewData["Title"] = "Notifications";
+    Layout = "_AdminLayout";
+}
+
+<div class="notification-page">
+    <div class="page-heading">
+        <div>
+            <h1>Send Notifications</h1>
+            <p>Send an announcement to everyone or a private message to one student.</p>
+        </div>
+        <span class="heading-icon"><i class="fas fa-bullhorn"></i></span>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="success-message"><i class="fas fa-circle-check me-2"></i>@successMessage</div>
+    }
+
+    <div class="notification-layout">
+        <section class="compose-panel">
+            <div class="panel-title"><i class="fas fa-paper-plane"></i>
+                <div>
+                    <h2>New announcement</h2>
+                    <p>Students will see this in their Notifications page.</p>
+                </div>
+            </div>
+
+            <form asp-action="SendNotification" method="post">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="validation-message"></div>
+
+                <label asp-for="StudentId" class="form-label">Send to</label>
+                <select asp-for="StudentId" class="form-select recipient-select">
+                    <option value="">All active students</option>
+                    @foreach (var student in Model.Students)
+                    {
+                        <option value="@student.StudentId">@student.Name · Room @student.RoomNumber</option>
+                    }
+                </select>
+                <span asp-validation-for="StudentId" class="field-error"></span>
+
+                <label asp-for="Title" class="form-label">Title</label>
+                <input asp-for="Title" class="form-control" placeholder="e.g. Dining hall schedule update" />
+                <span asp-validation-for="Title" class="field-error"></span>
+
+                <label asp-for="Message" class="form-label">Message</label>
+                <textarea asp-for="Message" class="form-control message-input" rows="6"
+                          placeholder="Write the announcement here..."></textarea>
+                <span asp-validation-for="Message" class="field-error"></span>
+
+                <button type="submit" class="send-button"><i class="fas fa-paper-plane me-2"></i>Send
+                    notification</button>
+                </form>
+            </section>
+
+            <aside class="info-panel">
+                <div class="info-icon"><i class="fas fa-users"></i></div>
+                <h2>How delivery works</h2>
+                <p>Choose <strong>All active students</strong> for a hostel-wide announcement. Choose one student to send a
+                    private notification.</p>
+                    <div class="delivery-row"><i class="fas fa-bullhorn"></i><span>Everyone receives broadcast
+                        announcements.</span></div>
+                        <div class="delivery-row"><i class="fas fa-user"></i><span>Targeted messages are visible only to the
+                            selected student.</span></div>
+                            <div class="delivery-row"><i class="fas fa-bell"></i><span>Unread notifications appear in the student
+                                navigation.</span></div>
+                            </aside>
+                        </div>
+
+                        <!-- Recent Admin Alerts -->
+                        
+                        @if (Model.RecentNotifications.Any())
+                        {
+                            <section class="recent-notifications-panel">
+                                <div class="panel-title"><i class="fas fa-clock-rotate-left"></i>
+                                    <div>
+                                        <h2>Recent admin alerts</h2>
+                                        <p>Latest system notifications and recharge updates.</p>
+                                    </div>
+                                </div>
+
+                                <div class="recent-notifications-list">
+                                    @foreach (var notification in Model.RecentNotifications)
+                                    {
+                                        <article class="recent-notification-item">
+                                            <div class="notification-pill @notification.NotificationType">@notification.NotificationType</div>
+                                            <div class="notification-text">
+                                                <strong>@notification.Title</strong>
+                                                <p>@notification.Message</p>
+                                                <small>@notification.CreatedAt.ToString("dd MMM yyyy, HH:mm")</small>
+                                            </div>
+                                        </article>
+                                    }
+                                </div>
+                            </section>
+                        }
+                    </div>
+
+                    <style>
+                        .notification-page {
+                            color: #172033;
+                            max-width: 1100px;
+                        }
+
+                        .page-heading {
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: start;
+                            margin-bottom: 24px;
+                        }
+
+                        .page-heading h1 {
+                            color: #0f172a;
+                            font-size: 1.8rem;
+                            font-weight: 750;
+                            margin: 0 0 6px;
+                        }
+
+                        .page-heading p {
+                            color: #64748b;
+                            margin: 0;
+                        }
+
+                        .heading-icon {
+                            width: 44px;
+                            height: 44px;
+                            display: grid;
+                            place-items: center;
+                            border-radius: 12px;
+                            color: #c2410c;
+                            background: #ffedd5;
+                        }
+
+                        .success-message {
+                            padding: 12px 15px;
+                            margin-bottom: 18px;
+                            border: 1px solid #bbf7d0;
+                            border-radius: 9px;
+                            color: #166534;
+                            background: #f0fdf4;
+                            font-size: .88rem;
+                        }
+
+                        .notification-layout {
+                            display: grid;
+                            grid-template-columns: minmax(0, 1.3fr) minmax(260px, .7fr);
+                            gap: 20px;
+                        }
+
+                        .compose-panel,
+                        .info-panel,
+                        .recent-notifications-panel {
+                            background: #fff;
+                            border: 1px solid #e2e8f0;
+                            border-radius: 12px;
+                            padding: 25px;
+                        }
+
+                        .panel-title {
+                            display: flex;
+                            align-items: flex-start;
+                            gap: 12px;
+                            margin-bottom: 24px;
+                        }
+
+                        .panel-title>i {
+                            color: #ea580c;
+                            font-size: 1rem;
+                            margin-top: 4px;
+                        }
+
+                        .panel-title h2,
+                        .info-panel h2 {
+                            color: #0f172a;
+                            font-size: 1.05rem;
+                            font-weight: 750;
+                            margin: 0 0 4px;
+                        }
+
+                        .panel-title p,
+                        .info-panel p {
+                            color: #64748b;
+                            font-size: .82rem;
+                            margin: 0;
+                            line-height: 1.6;
+                        }
+
+                        .form-label {
+                            color: #334155;
+                            font-size: .82rem;
+                            font-weight: 700;
+                            margin: 16px 0 7px;
+                        }
+
+                        .form-control,
+                        .form-select {
+                            border: 1px solid #dbe3ec;
+                            border-radius: 8px;
+                            box-shadow: none;
+                            font-size: .88rem;
+                            padding: 11px 12px;
+                        }
+
+                        .form-control:focus,
+                        .form-select:focus {
+                            border-color: #f59e0b;
+                            box-shadow: 0 0 0 3px rgba(245, 158, 11, .12);
+                        }
+
+                        .message-input {
+                            resize: vertical;
+                            min-height: 130px;
+                        }
+
+                        .field-error,
+                        .validation-message {
+                            display: block;
+                            color: #dc2626;
+                            font-size: .76rem;
+                            margin-top: 5px;
+                        }
+
+                        .send-button {
+                            border: 0;
+                            border-radius: 8px;
+                            background: #f59e0b;
+                            color: #fff;
+                            font-size: .88rem;
+                            font-weight: 700;
+                            margin-top: 22px;
+                            padding: 12px 17px;
+                        }
+
+                        .send-button:hover {
+                            background: #c2410c;
+                        }
+
+                        .info-panel {
+                            background: #fffaf5;
+                            border-color: #fed7aa;
+                        }
+
+                        .info-icon {
+                            width: 40px;
+                            height: 40px;
+                            display: grid;
+                            place-items: center;
+                            border-radius: 10px;
+                            background: #ffedd5;
+                            color: #ea580c;
+                            margin-bottom: 18px;
+                        }
+
+                        .info-panel p {
+                            margin-bottom: 22px;
+                        }
+
+                        .delivery-row {
+                            display: flex;
+                            align-items: flex-start;
+                            gap: 10px;
+                            color: #475569;
+                            font-size: .78rem;
+                            line-height: 1.5;
+                            padding: 12px 0;
+                            border-top: 1px solid #fed7aa;
+                        }
+
+                        .delivery-row i {
+                            color: #f59e0b;
+                            margin-top: 3px;
+                            width: 15px;
+                            text-align: center;
+                        }
+
+                        .recent-notifications-panel {
+                            margin-top: 24px;
+                        }
+
+                        .recent-notifications-list {
+                            display: grid;
+                            gap: 12px;
+                        }
+
+                        .recent-notification-item {
+                            display: flex;
+                            gap: 12px;
+                            align-items: flex-start;
+                            padding: 12px 0;
+                            border-top: 1px solid #e2e8f0;
+                        }
+
+                        .recent-notification-item:first-child {
+                            border-top: 0;
+                            padding-top: 0;
+                        }
+
+                        .notification-pill {
+                            display: inline-flex;
+                            align-items: center;
+                            padding: 5px 8px;
+                            border-radius: 999px;
+                            font-size: .67rem;
+                            font-weight: 700;
+                            text-transform: uppercase;
+                            letter-spacing: .04em;
+                        }
+
+                        .notification-pill.RechargeRequest {
+                            background: #fff7ed;
+                            color: #c2410c;
+                        }
+
+                        .notification-pill.Announcement {
+                            background: #eff6ff;
+                            color: #1d4ed8;
+                        }
+
+                        .notification-text {
+                            flex: 1;
+                            min-width: 0;
+                        }
+
+                        .notification-text strong {
+                            color: #0f172a;
+                            font-size: .9rem;
+                            display: block;
+                            margin-bottom: 4px;
+                        }
+
+                        .notification-text p {
+                            margin: 0;
+                            color: #526581;
+                            font-size: .82rem;
+                            line-height: 1.55;
+                        }
+
+                        .notification-text small {
+                            color: #94a3b8;
+                            font-size: .72rem;
+                        }
+
+                        @@media (max-width:750px) {
+                            .notification-layout {
+                                grid-template-columns: 1fr;
+                            }
+
+                            .compose-panel,
+                            .info-panel,
+                            .recent-notifications-panel {
+                                padding: 18px;
+                            }
+                        }
+                    </style>
+
+                    @section Scripts {
+                        <partial name="_ValidationScriptsPartial" />
+                    }

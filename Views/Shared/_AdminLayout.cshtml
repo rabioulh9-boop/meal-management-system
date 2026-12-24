@@ -1,0 +1,334 @@
+@{
+    string? adminName = Context.Session.GetString("AdminName");
+    string currentController =
+        ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+
+    string currentAction =
+        ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>@ViewData["Title"] - SmartHostel Admin</title>
+
+    <link rel="stylesheet"
+          href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+    <link rel="stylesheet"
+          href="~/css/site.css"
+          asp-append-version="true" />
+
+    <style>
+        :root {
+            --admin-sidebar: #0f172a;
+            --admin-main: #f8fafc;
+            --admin-accent: #38bdf8;
+            --admin-width: 260px;
+        }
+        a{
+            text-decoration: none;
+        }
+
+        body {
+            margin: 0;
+            background: var(--admin-main);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .admin-sidebar {
+            width: var(--admin-width);
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            background: var(--admin-sidebar);
+            color: #94a3b8;
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+        }
+
+        .admin-brand {
+            padding: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .admin-logo {
+            width: 40px;
+            height: 40px;
+            background: #f59e0b;
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .admin-brand h4 {
+            color: white;
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .admin-brand small {
+            color: #64748b;
+        }
+
+        .admin-role {
+            margin: 0 15px 20px;
+            padding: 10px 15px;
+            background: rgba(255,255,255,.05);
+            border-radius: 10px;
+            color: #cbd5e1;
+        }
+
+        .admin-nav {
+            padding: 0 10px;
+            flex-grow: 1;
+        }
+
+        .admin-link {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 15px;
+            margin-bottom: 5px;
+            border-radius: 8px;
+            color: #94a3b8;
+            text-decoration: none;
+        }
+
+        .admin-link.active {
+            color: white;
+            background: #1e293b;
+            font-weight: 600;
+            position: relative;
+        }
+
+        .admin-link.active::after {
+            content: '';
+            position: absolute;
+            right: 15px;
+
+            width: 6px;
+            height: 6px;
+
+            background: #38bdf8;
+            border-radius: 50%;
+
+            box-shadow: 0 0 8px #38bdf8;
+        }
+
+        .admin-user {
+            padding: 20px;
+            border-top: 1px solid rgba(255,255,255,.05);
+        }
+
+        .admin-user-name {
+            color: white;
+            font-weight: 600;
+        }
+
+        .admin-logout {
+            margin-top: 12px;
+            width: 100%;
+            border: none;
+            background: rgba(255,255,255,.05);
+            color: #94a3b8;
+            padding: 9px;
+            border-radius: 8px;
+        }
+
+        .admin-main {
+            margin-left: var(--admin-width);
+            min-height: 100vh;
+        }
+
+        .admin-topbar {
+            height: 60px;
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+        }
+
+        .admin-page-title {
+            font-weight: 700;
+            color: #334155;
+        }
+
+        .admin-content {
+            padding: 30px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ADMIN SIDEBAR -->
+    <aside class="admin-sidebar">
+
+        <div class="admin-brand">
+            <div class="admin-logo">
+                <i class="fas fa-utensils"></i>
+            </div>
+
+            <div>
+                <h4>SmartHostel</h4>
+                <small>Admin Panel</small>
+            </div>
+        </div>
+
+        <div class="admin-role">
+            <i class="fas fa-user-shield me-2"></i>
+            Administrator
+        </div>
+
+        <nav class="admin-nav">
+
+            <a asp-controller="Admin"
+            asp-action="Dashboard"
+            class="admin-link @(currentAction == "Dashboard" ? "active" : "")">
+
+                <i class="fas fa-chart-line"></i>
+                Dashboard
+
+            </a>
+
+
+            <a asp-controller="Admin"
+            asp-action="Students"
+            class="admin-link @(currentAction == "Students" ? "active" : "")">
+
+                <i class="fas fa-users"></i>
+                Students
+
+            </a>
+
+
+            <a asp-controller="Admin"
+            asp-action="Meals"
+            class="admin-link @(currentAction == "Meals" ? "active" : "")">
+
+                <i class="fas fa-utensils"></i>
+                Meal Management
+
+            </a>
+
+
+            <a asp-controller="Admin"
+            asp-action="Bookings"
+            class="admin-link @(currentAction == "Bookings" ? "active" : "")">
+
+                <i class="fas fa-calendar-check"></i>
+                Bookings
+
+            </a>
+
+
+            <a asp-controller="Admin"
+            asp-action="Wallet"
+            class="admin-link @(currentAction == "Wallet" ? "active" : "")">
+
+                <i class="fas fa-wallet"></i>
+                Wallet
+
+            </a>
+
+
+            @* <a asp-controller="Admin"
+            asp-action="Reports"
+            class="admin-link @(currentAction == "Reports" ? "active" : "")">
+
+                <i class="fas fa-file-alt"></i>
+                Reports
+
+            </a> *@
+
+            <a asp-controller="Admin"
+            asp-action="Notifications"
+            class="admin-link @(currentAction == "Notifications" ? "active" : "")">
+
+                <i class="fas fa-bullhorn"></i>
+                Notifications
+
+            </a>
+
+        </nav>
+
+        <div class="admin-user">
+
+            <div class="admin-user-name">
+                <i class="fas fa-user-circle me-2"></i>
+                @adminName
+            </div>
+
+            <a asp-controller="Admin"
+                  asp-action="Logout"
+                  onclick="return confirm('Are you Sure You Want To Sign Out');">
+
+                @Html.AntiForgeryToken()
+
+                <button type="submit"
+                        class="admin-logout">
+                    <i class="fas fa-sign-out-alt me-2"></i>
+                    Sign out
+                </button>
+
+            </a>
+
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN -->
+    <main class="admin-main">
+
+        <header class="admin-topbar">
+
+            <div class="admin-page-title">
+                @ViewData["Title"]
+            </div>
+
+            <a asp-controller="Admin"
+               asp-action="Notifications">
+                <i class="far fa-bell text-secondary"></i>
+            </a>
+
+        </header>
+
+
+        <div class="admin-content">
+
+            @RenderBody()
+
+        </div>
+
+    </main>
+
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="~/js/site.js"
+            asp-append-version="true"></script>
+
+    @await RenderSectionAsync(
+        "Scripts",
+        required: false)
+
+</body>
+</html>

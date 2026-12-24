@@ -1,0 +1,56 @@
+@model meal_management.Models.AdminWalletViewModel
+
+@{
+    ViewData["Title"] = "Wallet Management";
+    Layout = "_AdminLayout";
+}
+
+<div class="wallet-admin-page">
+    <div class="page-heading"><div><h1>Wallet Management</h1><p>Add balance manually or review student bKash recharge requests.</p></div><span class="heading-icon"><i class="fas fa-wallet"></i></span></div>
+    @if (TempData["WalletSuccess"] is string success) { <div class="alert alert-success">@success</div> }
+    @if (TempData["WalletError"] is string error) { <div class="alert alert-danger">@error</div> }
+
+    <section class="wallet-panel direct-credit">
+        <div class="panel-title"><i class="fas fa-circle-plus"></i><div><h2>Add balance directly</h2><p>Use this for cash payments or manual adjustments.</p></div></div>
+        <form asp-action="AddBalance" method="post" class="row g-3 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-lg-4"><label class="form-label">Student</label><select name="studentId" class="form-select" required><option value="">Select student</option>@foreach (var student in Model.Students) { <option value="@student.StudentId">@student.Name · Room @student.RoomNumber</option> }</select></div>
+            <div class="col-lg-3"><label class="form-label">Amount</label><input name="amount" type="number" min="1" step="0.01" class="form-control" placeholder="৳ Amount" required /></div>
+            <div class="col-lg-3"><label class="form-label">Description</label><input name="description" class="form-control" placeholder="Optional note" /></div>
+            <div class="col-lg-2"><button class="btn btn-warning w-100 fw-regular" type="submit"><i class="fas fa-plus me-1"></i>Add balance</button></div>
+        </form>
+    </section>
+
+    <section class="wallet-panel">
+        <div class="panel-heading"><div><h2>Recharge requests</h2><p>Verify bKash payment details before approving.</p></div><span class="request-count">@Model.Requests.Count total</span></div>
+        @if (!Model.Requests.Any()) { <div class="empty-state">No recharge requests yet.</div> }
+        @foreach (var request in Model.Requests)
+        {
+            <article class="request-row @(request.Status == "Pending" ? "pending" : "")">
+                <div class="request-avatar">@request.StudentName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.FirstOrDefault()</div>
+                <div class="request-student"><strong>@request.StudentName</strong><span>Room @request.RoomNumber · @request.CreatedAt.ToString("dd MMM yyyy HH:mm")</span></div>
+                <div class="request-detail"><span>bKash: <strong>@request.BkashNumber</strong></span><span>TrxID: <strong>@request.TransactionId</strong></span></div>
+                <div class="request-amount">৳@request.Amount.ToString("N0")<small>@request.Status</small></div>
+                @if (request.Status == "Pending")
+                {
+                    <div class="request-actions"><form asp-action="ReviewRecharge" method="post">@Html.AntiForgeryToken()<input type="hidden" name="requestId" value="@request.RequestId" /><input type="hidden" name="decision" value="approve" /><button class="approve-btn" type="submit" title="Approve recharge"><i class="fas fa-check"></i></button></form><form asp-action="ReviewRecharge" method="post">@Html.AntiForgeryToken()<input type="hidden" name="requestId" value="@request.RequestId" /><input type="hidden" name="decision" value="reject" /><button class="reject-btn" type="submit" title="Reject recharge"><i class="fas fa-xmark"></i></button></form></div>
+                }
+            </article>
+        }
+    </section>
+</div>
+
+<style>
+    .wallet-admin-page { max-width:100%; color:#172033; }
+    .page-heading, .panel-heading { display:flex; justify-content:space-between; align-items:start; gap:20px; }
+    .page-heading { margin-bottom:24px; }
+    .page-heading h1 { color:#0f172a; font-size:1.8rem; font-weight:750; margin:0 0 6px; }
+    .page-heading p, .panel-heading p { color:#64748b; margin:0; font-size:.85rem; }
+    .heading-icon { width:44px; height:44px; display:grid; place-items:center; border-radius:12px; color:#c2410c; background:#ffedd5; }
+    .wallet-panel { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:24px; margin-bottom:20px; }
+    .direct-credit { border-top:3px solid #f59e0b; }
+    .panel-title { display:flex; gap:12px; margin-bottom:20px; }.panel-title > i { color:#ea580c; margin-top:3px; }.panel-title h2,.panel-heading h2 { color:#0f172a; font-size:1.05rem; font-weight:750; margin:0 0 4px; }.panel-title p { color:#64748b; font-size:.82rem; margin:0; }
+    .form-label { color:#334155; font-size:.82rem; font-weight:700; }.form-control,.form-select { border-color:#dbe3ec; box-shadow:none; font-size:.87rem; padding:10px 12px; }.form-control:focus,.form-select:focus { border-color:#f59e0b; box-shadow:0 0 0 3px rgba(245,158,11,.12); }
+    .request-count { color:#64748b; font-size:.8rem; }.request-row { display:flex; align-items:center; gap:14px; padding:16px 0; border-bottom:1px solid #f1f5f9; }.request-row:last-child { border-bottom:0; }.request-row.pending { border-left:3px solid #f59e0b; padding-left:12px; }.request-avatar { width:38px; height:38px; display:grid; place-items:center; border-radius:50%; background:#ffedd5; color:#c2410c; font-weight:750; }.request-student { min-width:170px; display:flex; flex-direction:column; gap:4px; }.request-student strong { color:#1e293b; font-size:.86rem; }.request-student span,.request-detail span { color:#94a3b8; font-size:.74rem; }.request-detail { display:flex; flex:1; flex-direction:column; gap:4px; }.request-detail strong { color:#475569; font-weight:650; }.request-amount { color:#0f172a; font-size:.95rem; font-weight:750; text-align:right; }.request-amount small { display:block; color:#64748b; font-size:.7rem; font-weight:600; margin-top:3px; }.request-actions { display:flex; gap:7px; }.approve-btn,.reject-btn { width:32px; height:32px; border-radius:7px; background:#fff; }.approve-btn { border:1px solid #bbf7d0; color:#16a34a; }.reject-btn { border:1px solid #fecaca; color:#dc2626; }.empty-state { color:#94a3b8; padding:20px 0 5px; font-size:.85rem; }
+    @@media (max-width:700px) { .wallet-panel { padding:17px; }.request-row { align-items:flex-start; flex-wrap:wrap; }.request-detail { flex-basis:calc(100% - 52px); margin-left:52px; }.request-amount { margin-left:auto; }.request-actions { margin-left:52px; } }
+</style>
